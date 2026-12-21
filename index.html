@@ -1,0 +1,4174 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AnatRecall — Анатомия и терминология (Image Occlusion + SRS)</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-2: #eef3f9;
+      --surface-3: #e3ebf5;
+      --border: #d7e0ec;
+      --text: #142033;
+      --text-muted: #5a6a82;
+      --primary: #1d6bf3;
+      --primary-hover: #1558cf;
+      --primary-soft: rgba(29, 107, 243, 0.12);
+      --accent: #0ea5a4;
+      --success: #16a34a;
+      --success-soft: rgba(22, 163, 74, 0.14);
+      --warning: #d97706;
+      --warning-soft: rgba(217, 119, 6, 0.15);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.14);
+      --mask-fill: #1e293b;
+      --mask-active: #2563eb;
+      --curtain-fill: #334155;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --sidebar-w: 268px;
+      --header-h: 60px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111a2e;
+      --surface-2: #18233c;
+      --surface-3: #22304f;
+      --border: #263554;
+      --text: #eef4ff;
+      --text-muted: #94a6c4;
+      --primary: #4d8eff;
+      --primary-hover: #357af5;
+      --primary-soft: rgba(77, 142, 255, 0.16);
+      --accent: #2dd4bf;
+      --success: #22c55e;
+      --success-soft: rgba(34, 197, 94, 0.18);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.18);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.2);
+      --mask-fill: #0f172a;
+      --mask-active: #3b82f6;
+      --curtain-fill: #1e293b;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.25);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 14px;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 14px;
+      font-weight: 500;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s, box-shadow 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button:hover:not(:disabled) { background: var(--surface-3); }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover:not(:disabled) { filter: brightness(0.92); }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-warning:hover:not(:disabled) { filter: brightness(0.92); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-danger:hover:not(:disabled) { filter: brightness(0.92); }
+    .btn-outline { background: transparent; border-color: var(--border); }
+    .btn-outline:hover:not(:disabled) { background: var(--surface-2); }
+    .btn-ghost { background: transparent; padding: 6px 10px; }
+    .btn-sm { padding: 5px 10px; font-size: 13px; border-radius: 7px; }
+    .btn-lg { padding: 11px 18px; font-size: 15px; font-weight: 600; }
+
+    input[type="text"], input[type="number"], select, textarea {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+
+    /* Layout */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      height: var(--header-h);
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      gap: 12px;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+    .brand-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 15px;
+    }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface-2);
+      color: var(--text-muted);
+    }
+    .pill.success { background: var(--success-soft); color: var(--success); }
+    .pill.warning { background: var(--warning-soft); color: var(--warning); }
+    .pill.danger { background: var(--danger-soft); color: var(--danger); }
+    .pill.primary { background: var(--primary-soft); color: var(--primary); }
+
+    .app-shell {
+      display: flex;
+      min-height: calc(100vh - var(--header-h));
+    }
+
+    .sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+    }
+    .nav-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 10px 10px 4px;
+    }
+    .nav-btn {
+      width: 100%;
+      justify-content: flex-start;
+      background: transparent;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-weight: 500;
+      color: var(--text);
+      text-align: left;
+    }
+    .nav-btn:hover { background: var(--surface-2); }
+    .nav-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .nav-btn .nav-icon { width: 20px; text-align: center; flex-shrink: 0; }
+
+    .mobile-menu-btn { display: none; }
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 45;
+    }
+
+    .main-content {
+      flex: 1;
+      min-width: 0;
+      padding: 22px;
+      max-width: 1320px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .card-title { font-size: 17px; font-weight: 700; margin: 0; }
+    .muted { color: var(--text-muted); }
+    .small { font-size: 13px; }
+    .xs { font-size: 12px; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .stack { display: flex; flex-direction: column; gap: 14px; }
+    .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    /* Progress bar */
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Stat KPI */
+    .kpi-value { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+    .kpi-label { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+    /* Occlusion Viewport & Stage */
+    .canvas-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 10px;
+    }
+    .canvas-viewport {
+      position: relative;
+      width: 100%;
+      height: 540px;
+      max-height: 68vh;
+      background-color: var(--surface-2);
+      background-image:
+        linear-gradient(45deg, var(--surface-3) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--surface-3) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--surface-3) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--surface-3) 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      touch-action: none;
+    }
+    .canvas-stage {
+      position: relative;
+      display: inline-block;
+      transform-origin: center center;
+      will-change: transform;
+      line-height: 0;
+    }
+    .canvas-stage img {
+      display: block;
+      max-width: 100%;
+      max-height: 520px;
+      width: auto;
+      height: auto;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    .masks-layer {
+      position: absolute;
+      inset: 0;
+    }
+
+    /* Masks */
+    .mask-box {
+      position: absolute;
+      border-radius: 4px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: background 0.18s, border-color 0.18s, box-shadow 0.18s, opacity 0.18s;
+    }
+
+    /* Editor masks */
+    .mask-box.editor-term {
+      background: rgba(29, 107, 243, var(--editor-mask-opacity, 0.78));
+      border: 2px solid #93c5fd;
+      color: #fff;
+      cursor: move;
+    }
+    .mask-box.editor-term.unassigned {
+      background: rgba(217, 119, 6, var(--editor-mask-opacity, 0.78));
+      border-color: #fde68a;
+    }
+    .mask-box.editor-curtain {
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(30, 41, 59, var(--editor-mask-opacity, 0.85)),
+        rgba(30, 41, 59, var(--editor-mask-opacity, 0.85)) 8px,
+        rgba(51, 65, 85, var(--editor-mask-opacity, 0.85)) 8px,
+        rgba(51, 65, 85, var(--editor-mask-opacity, 0.85)) 16px
+      );
+      border: 2px dashed #94a3b8;
+      color: #e2e8f0;
+      cursor: move;
+    }
+    .mask-box.selected {
+      border: 2px solid #facc15 !important;
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45);
+      z-index: 20;
+    }
+    .mask-label-tag {
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.1;
+      padding: 2px 5px;
+      background: rgba(0, 0, 0, 0.55);
+      border-radius: 4px;
+      max-width: 96%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+    }
+    .resize-handle {
+      position: absolute;
+      width: 11px;
+      height: 11px;
+      background: #facc15;
+      border: 1.5px solid #1e293b;
+      border-radius: 2px;
+      z-index: 25;
+    }
+    .resize-handle.nw { top: -5px; left: -5px; cursor: nwse-resize; }
+    .resize-handle.ne { top: -5px; right: -5px; cursor: nesw-resize; }
+    .resize-handle.sw { bottom: -5px; left: -5px; cursor: nesw-resize; }
+    .resize-handle.se { bottom: -5px; right: -5px; cursor: nwse-resize; }
+
+    /* Study masks */
+    .mask-box.study-curtain {
+      background: var(--curtain-fill);
+      border: 1px solid rgba(255,255,255,0.08);
+      pointer-events: none;
+      z-index: 5;
+    }
+    .mask-box.study-closed {
+      background: var(--mask-fill);
+      border: 1.5px solid rgba(255,255,255,0.22);
+      z-index: 8;
+    }
+    .mask-box.study-clickable {
+      cursor: pointer;
+    }
+    .mask-box.study-clickable:hover {
+      background: #334155;
+      border-color: #60a5fa;
+    }
+    .mask-box.study-target {
+      background: var(--mask-active);
+      border: 2.5px solid #fef08a;
+      z-index: 15;
+      animation: pulseMask 1.45s infinite;
+    }
+    .mask-box.study-target::after {
+      content: "?";
+      color: #fff;
+      font-weight: 800;
+      font-size: 14px;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.45);
+    }
+    .mask-box.study-revealed {
+      background: rgba(22, 163, 74, 0.12);
+      border: 2.5px solid var(--success);
+      z-index: 16;
+    }
+    .mask-box.study-wrong {
+      background: rgba(220, 38, 38, 0.35);
+      border: 2.5px solid var(--danger);
+      z-index: 17;
+      animation: shake 0.32s ease;
+    }
+    .mask-box.drawing-preview {
+      background: rgba(29, 107, 243, 0.35);
+      border: 2px dashed #60a5fa;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    @keyframes pulseMask {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.75); }
+      50% { box-shadow: 0 0 0 8px rgba(59, 130, 246, 0); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    /* Editor layout */
+    .editor-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 16px;
+      align-items: start;
+    }
+    .term-check-list {
+      max-height: 310px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-right: 4px;
+    }
+    .term-check-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .term-check-item:hover { background: var(--surface-2); }
+    .term-check-item.armed {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      font-weight: 600;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 36px 20px;
+      text-align: center;
+      background: var(--surface-2);
+      transition: border-color 0.15s, background 0.15s;
+      cursor: pointer;
+    }
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    /* Study panels */
+    .study-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .answer-box {
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .term-en-big {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+    .term-ru-big {
+      font-size: 17px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+    .hint-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--primary-soft);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    /* Quiz options */
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .quiz-option {
+      padding: 13px 14px;
+      text-align: left;
+      justify-content: flex-start;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-weight: 600;
+      min-height: 52px;
+    }
+    .quiz-option:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .quiz-option.correct {
+      border-color: var(--success);
+      background: var(--success-soft);
+      color: var(--success);
+    }
+    .quiz-option.wrong {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    /* Char Diff */
+    .diff-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 16px;
+      letter-spacing: 0.03em;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      line-height: 1.7;
+      word-break: break-word;
+    }
+    .diff-ok { color: var(--success); font-weight: 600; }
+    .diff-err {
+      background: var(--danger-soft);
+      color: var(--danger);
+      text-decoration: line-through;
+      padding: 1px 3px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .diff-miss {
+      background: var(--warning-soft);
+      color: var(--warning);
+      padding: 1px 3px;
+      border-radius: 4px;
+      font-weight: 700;
+      border-bottom: 2px solid var(--warning);
+    }
+
+    /* 3D Flashcard */
+    .flashcard-wrap {
+      perspective: 1100px;
+      max-width: 620px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .flashcard {
+      position: relative;
+      width: 100%;
+      min-height: 280px;
+      transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(.2,.8,.2,1);
+      cursor: pointer;
+    }
+    .flashcard.flipped { transform: rotateY(180deg); }
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-md);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 12px;
+    }
+    .flashcard-back { transform: rotateY(180deg); background: var(--surface-2); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background: var(--surface-2);
+    }
+
+    /* Rating Buttons */
+    .rating-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .kbd {
+      display: inline-block;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-family: ui-monospace, monospace;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    /* Mastery dots */
+    .level-bars {
+      display: inline-flex;
+      gap: 3px;
+      align-items: center;
+    }
+    .level-bar {
+      width: 7px;
+      height: 14px;
+      border-radius: 2px;
+      background: var(--surface-3);
+    }
+    .level-bar.filled-low { background: var(--danger); }
+    .level-bar.filled-mid { background: var(--warning); }
+    .level-bar.filled-high { background: var(--success); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 540px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 95;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      background: var(--text);
+      color: var(--bg);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      animation: fadeUp 0.2s ease;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .tabs {
+      display: inline-flex;
+      background: var(--surface-2);
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      font-weight: 700;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1040px) {
+      .editor-layout, .study-grid { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 820px) {
+      .mobile-menu-btn { display: inline-flex; }
+      .sidebar {
+        position: fixed;
+        top: var(--header-h);
+        bottom: 0;
+        left: 0;
+        z-index: 50;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        box-shadow: var(--shadow-md);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop.open { display: block; }
+      .main-content { padding: 14px; }
+      .grid-3, .grid-2, .grid-4, .quiz-options { grid-template-columns: 1fr; }
+      .canvas-viewport { height: 400px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-left">
+      <button class="mobile-menu-btn btn-outline btn-sm" id="mobileMenuBtn" aria-label="Меню">☰</button>
+      <div class="brand">
+        <div class="brand-badge">AR</div>
+        <div>
+          <div>AnatRecall</div>
+          <div class="xs muted" style="font-weight:500;">Image Occlusion &amp; Active Recall</div>
+        </div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="pill primary" id="headerMasteryPill">Выучено: 0 / 33</span>
+      <button class="btn-outline btn-sm" id="themeToggleBtn" title="Светлая / Тёмная тема">🌓 Тема</button>
+    </div>
+  </header>
+
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="nav-section-title">Обзор</div>
+      <button class="nav-btn active" data-view="dashboard"><span class="nav-icon">📊</span> Дашборд и статистика</button>
+
+      <div class="nav-section-title">Режимы обучения (6)</div>
+      <button class="nav-btn" data-view="study-recall"><span class="nav-icon">🧠</span> 1. Схема: Вспомни</button>
+      <button class="nav-btn" data-view="study-typing"><span class="nav-icon">⌨️</span> 2. Схема: Ввод EN</button>
+      <button class="nav-btn" data-view="study-quiz"><span class="nav-icon">🎯</span> 3. Схема: 4 варианта</button>
+      <button class="nav-btn" data-view="study-find"><span class="nav-icon">📍</span> 4. Найди на картинке</button>
+      <button class="nav-btn" data-view="study-cards"><span class="nav-icon">🗂️</span> 5. Карточки и Диктант</button>
+      <button class="nav-btn" data-view="study-exam"><span class="nav-icon">📝</span> 6. Экзамен и Ошибки</button>
+
+      <div class="nav-section-title">Настройка схем и базы</div>
+      <button class="nav-btn" data-view="editor"><span class="nav-icon">🎨</span> Редактор масок</button>
+      <button class="nav-btn" data-view="terms"><span class="nav-icon">📚</span> Темы и термины</button>
+      <button class="nav-btn" data-view="settings"><span class="nav-icon">⚙️</span> Озвучка и Бэкап</button>
+
+      <div style="margin-top:auto; padding:12px 10px 4px; border-top:1px solid var(--border);" class="xs muted">
+        <strong>Горячие клавиши:</strong><br/>
+        <span class="kbd">Space</span> ответ/переворот<br/>
+        <span class="kbd">1</span> <span class="kbd">2</span> <span class="kbd">3</span> оценка · <span class="kbd">R</span> звук · <span class="kbd">H</span> подсказка
+      </div>
+    </aside>
+
+    <main class="main-content" id="mainContent"></main>
+  </div>
+
+  <!-- Generic Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. PRELOADED DATABASE (33 TERMS, 3 MODULES)
+  // =========================================================================
+  const DEFAULT_MODULES = [
+    {
+      id: 'respiratory',
+      titleEn: 'Respiratory System',
+      titleRu: 'Дыхательная система',
+      description: 'Основные органы дыхательных путей и газообмена (8 терминов).',
+      isDefault: true
+    },
+    {
+      id: 'heart',
+      titleEn: 'Make-up of the Heart',
+      titleRu: 'Строение сердца',
+      description: 'Камеры, клапаны и магистральные сосуды сердца (13 уникальных терминов).',
+      isDefault: true
+    },
+    {
+      id: 'digestive',
+      titleEn: 'The Digestive System',
+      titleRu: 'Пищеварительная система',
+      description: 'Отделы ЖКТ и пищеварительные железы по номерам 1–12 (12 терминов).',
+      isDefault: true
+    }
+  ];
+
+  const DEFAULT_TERMS = [
+    // Module 1: Respiratory System (8 terms)
+    {
+      id: 'resp_nasal_cavity',
+      module: 'respiratory',
+      en: 'Nasal Cavity',
+      acceptedAnswers: ['nasal cavity'],
+      ru: 'Носовая полость',
+      hint: 'Согревает, увлажняет и очищает вдыхаемый воздух от пыли и микробов.',
+      diagramNumber: null
+    },
+    {
+      id: 'resp_pharynx',
+      module: 'respiratory',
+      en: 'Pharynx',
+      acceptedAnswers: ['pharynx'],
+      ru: 'Глотка',
+      hint: 'Мышечная трубка, соединяющая носовую и ротовую полости с гортанью и пищеводом.',
+      diagramNumber: null
+    },
+    {
+      id: 'resp_larynx',
+      module: 'respiratory',
+      en: 'Larynx',
+      acceptedAnswers: ['larynx'],
+      ru: 'Гортань',
+      hint: 'Хрящевой орган, проводящий воздух в трахею и содержащий голосовые связки.',
+      diagramNumber: null
+    },
+    {
+      id: 'resp_trachea',
+      module: 'respiratory',
+      en: 'Trachea',
+      acceptedAnswers: ['trachea'],
+      ru: 'Трахея',
+      hint: 'Дыхательная трубка с хрящевыми полукольцами, проводящая воздух от гортани к бронхам.',
+      diagramNumber: null
+    },
+    {
+      id: 'resp_bronchioles',
+      module: 'respiratory',
+      en: 'Bronchioles',
+      acceptedAnswers: ['bronchioles', 'bronchiole'],
+      ru: 'Бронхиолы',
+      hint: 'Мельчайшие разветвления бронхиального дерева, доставляющие воздух к альвеолам.',
+      diagramNumber: null
+    },
+    {
+      id: 'resp_bronchi',
+      module: 'respiratory',
+      en: 'Bronchi',
+      acceptedAnswers: ['bronchi', 'bronchus'],
+      ru: 'Бронхи',
+      hint: 'Крупные воздухоносные ветви, на которые делится трахея при входе в лёгкие.',
+      diagramNumber: null
+    },
+    {
+      id: 'resp_lung',
+      module: 'respiratory',
+      en: 'Lung',
+      acceptedAnswers: ['lung', 'lungs'],
+      ru: 'Лёгкое',
+      hint: 'Парный главный орган дыхания, в котором происходит газообмен между воздухом и кровью.',
+      diagramNumber: null
+    },
+    {
+      id: 'resp_diaphragm',
+      module: 'respiratory',
+      en: 'Diaphragm',
+      acceptedAnswers: ['diaphragm'],
+      ru: 'Диафрагма',
+      hint: 'Куполообразная мышца под лёгкими, сокращение которой обеспечивает вдох.',
+      diagramNumber: null
+    },
+
+    // Module 2: Make-up of the Heart (13 unique terms)
+    {
+      id: 'heart_superior_vena_cava',
+      module: 'heart',
+      en: 'superior vena cava',
+      acceptedAnswers: ['superior vena cava'],
+      ru: 'Верхняя полая вена',
+      hint: 'Крупная вена, собирающая венозную кровь от верхней половины тела в правое предсердие.',
+      diagramNumber: null
+    },
+    {
+      id: 'heart_inferior_vena_cava',
+      module: 'heart',
+      en: 'inferior vena cava',
+      acceptedAnswers: ['inferior vena cava'],
+      ru: 'Нижняя полая вена',
+      hint: 'Крупная вена, доставляющая венозную кровь от нижней половины тела в правое предсердие.',
+      diagramNumber: null
+    },
+    {
+      id: 'heart_right_atrium',
+      module: 'heart',
+      en: 'right atrium',
+      acceptedAnswers: ['right atrium'],
+      ru: 'Правое предсердие',
+      hint: 'Верхняя правая камера сердца, принимающая венозную кровь из полых вен.',
+      diagramNumber: null
+    },
+    {
+      id: 'heart_right_ventricle',
+      module: 'heart',
+      en: 'right ventricle',
+      acceptedAnswers: ['right ventricle'],
+      ru: 'Правый желудочек',
+      hint: 'Нижняя правая камера сердца, выталкивающая венозную кровь в лёгочную артерию.',
+      diagramNumber: null
+    },
+    {
+      id: 'heart_left_atrium',
+      module: 'heart',
+      en: 'left atrium',
+      acceptedAnswers: ['left atrium'],
+      ru: 'Левое предсердие',
+      hint: 'Верхняя левая камера сердца, принимающая насыщенную кислородом кровь из лёгочных вен.',
+      diagramNumber: null
+    },
+    {
+      id: 'heart_left_ventricle',
+      module: 'heart',
+      en: 'left ventricle',
+      acceptedAnswers: ['left ventricle'],
+      ru: 'Левый желудочек',
+      hint: 'Самая мощная камера сердца, выталкивающая артериальную кровь в аорту по большому кругу кровообращения.',
+      diagramNumber: null
+    },
+    {
+      id: 'heart_tricuspid_valve',
+      module: 'heart',
+      en: 'tricuspid valve',
+      acceptedAnswers: ['tricuspid valve'],
+      ru: 'Трёхстворчатый (трикуспидальный) клапан',
+      hint: 'Клапан между правым предсердием и правым желудочком, препятствующий обратному току крови.',
+      diagramNumber: null
+    },
+    {
+      id: 'heart_pulmonary_valve',
+      module: 'heart',
+      en: 'pulmonary valve',
+      acceptedAnswers: ['pulmonary valve'],
+      ru: 'Лёгочный клапан',
+      hint: 'Полулунный клапан на выходе из правого желудочка в лёгочную артерию.',
+      diagramNumber: null
+    },
+    {
+      id: 'heart_mitral_valve',
+      module: 'heart',
+      en: 'mitral valve',
+      acceptedAnswers: ['mitral valve', 'bicuspid valve'],
+      ru: 'Митральный (двустворчатый) клапан',
+      hint: 'Двустворчатый клапан между левым предсердием и левым желудочком.',
+      diagramNumber: null
+    },
+    {
+      id: 'heart_aortic_valve',
+      module: 'heart',
+      en: 'aortic valve',
+      acceptedAnswers: ['aortic valve'],
+      ru: 'Аортальный клапан',
+      hint: 'Полулунный клапан на выходе из левого желудочка в аорту.',
+      diagramNumber: null
+    },
+    {
+      id: 'heart_aorta',
+      module: 'heart',
+      en: 'aorta',
+      acceptedAnswers: ['aorta'],
+      ru: 'Аорта',
+      hint: 'Самая крупная артерия организма, разносящая артериальную кровь от сердца ко всем органам.',
+      diagramNumber: null
+    },
+    {
+      id: 'heart_pulmonary_artery',
+      module: 'heart',
+      en: 'pulmonary artery',
+      acceptedAnswers: ['pulmonary artery'],
+      ru: 'Лёгочная артерия',
+      hint: 'Сосуд, несущий венозную кровь от правого желудочка к лёгким для газообмена.',
+      diagramNumber: null
+    },
+    {
+      id: 'heart_pulmonary_vein',
+      module: 'heart',
+      en: 'pulmonary vein',
+      acceptedAnswers: ['pulmonary vein', 'pulmonary veins'],
+      ru: 'Лёгочная вена (указана на схеме дважды — слева и справа)',
+      hint: 'Сосуды, возвращающие обогащённую кислородом кровь из лёгких в левое предсердие.',
+      diagramNumber: null
+    },
+
+    // Module 3: The Digestive System (12 terms)
+    {
+      id: 'dig_salivary_glands',
+      module: 'digestive',
+      en: 'salivary glands',
+      acceptedAnswers: ['salivary glands', 'salivary gland'],
+      ru: 'Слюнные железы',
+      hint: 'Вырабатывают слюну с ферментами для смачивания пищи и начального расщепления углеводов.',
+      diagramNumber: 1
+    },
+    {
+      id: 'dig_oesophagus',
+      module: 'digestive',
+      en: 'oesophagus',
+      acceptedAnswers: ['oesophagus', 'esophagus'],
+      ru: 'Пищевод',
+      hint: 'Мышечная трубка, продвигающая пищевой комок из глотки в желудок с помощью перистальтики.',
+      diagramNumber: 2
+    },
+    {
+      id: 'dig_stomach',
+      module: 'digestive',
+      en: 'stomach',
+      acceptedAnswers: ['stomach'],
+      ru: 'Желудок',
+      hint: 'Полый мышечный орган, где пища перемешивается и переваривается под действием соляной кислоты и ферментов.',
+      diagramNumber: 3
+    },
+    {
+      id: 'dig_pancreas',
+      module: 'digestive',
+      en: 'pancreas',
+      acceptedAnswers: ['pancreas'],
+      ru: 'Поджелудочная железа',
+      hint: 'Железа, вырабатывающая пищеварительные ферменты для тонкой кишки и гормоны (включая инсулин).',
+      diagramNumber: 4
+    },
+    {
+      id: 'dig_colon',
+      module: 'digestive',
+      en: 'colon',
+      acceptedAnswers: ['colon', 'large intestine'],
+      ru: 'Ободочная кишка (толстая кишка)',
+      hint: 'Основной отдел толстой кишки, в котором всасывается вода и формируются каловые массы.',
+      diagramNumber: 5
+    },
+    {
+      id: 'dig_small_intestines',
+      module: 'digestive',
+      en: 'small intestines',
+      acceptedAnswers: ['small intestines', 'small intestine'],
+      ru: 'Тонкий кишечник',
+      hint: 'Длинный отдел ЖКТ, где происходит основное переваривание пищи и всасывание питательных веществ.',
+      diagramNumber: 6
+    },
+    {
+      id: 'dig_rectum',
+      module: 'digestive',
+      en: 'rectum',
+      acceptedAnswers: ['rectum'],
+      ru: 'Прямая кишка',
+      hint: 'Конечный отдел толстой кишки, в котором накапливаются каловые массы перед выведением.',
+      diagramNumber: 7
+    },
+    {
+      id: 'dig_anus',
+      module: 'digestive',
+      en: 'anus',
+      acceptedAnswers: ['anus'],
+      ru: 'Анус (задний проход)',
+      hint: 'Конечное отверстие пищеварительного тракта, через которое выводятся непереваренные остатки.',
+      diagramNumber: 8
+    },
+    {
+      id: 'dig_appendix',
+      module: 'digestive',
+      en: 'appendix',
+      acceptedAnswers: ['appendix'],
+      ru: 'Аппендикс',
+      hint: 'Червеобразный отросток слепой кишки, участвующий в иммунной защите и поддержании микрофлоры.',
+      diagramNumber: 9
+    },
+    {
+      id: 'dig_duodenum',
+      module: 'digestive',
+      en: 'duodenum',
+      acceptedAnswers: ['duodenum'],
+      ru: 'Двенадцатиперстная кишка',
+      hint: 'Начальный отдел тонкой кишки, куда поступают желчь и сок поджелудочной железы.',
+      diagramNumber: 10
+    },
+    {
+      id: 'dig_gall_bladder',
+      module: 'digestive',
+      en: 'gall bladder',
+      acceptedAnswers: ['gall bladder', 'gallbladder'],
+      ru: 'Желчный пузырь',
+      hint: 'Небольшой резервуар под печенью, накапливающий и концентрирующий желчь для расщепления жиров.',
+      diagramNumber: 11
+    },
+    {
+      id: 'dig_liver',
+      module: 'digestive',
+      en: 'liver',
+      acceptedAnswers: ['liver'],
+      ru: 'Печень',
+      hint: 'Крупнейшая железа организма, вырабатывающая желчь, обезвреживающая токсины и участвующая в обмене веществ.',
+      diagramNumber: 12
+    }
+  ];
+
+  // =========================================================================
+  // 2. INDEXEDDB STORAGE FOR IMAGES + LOCALSTORAGE FOR STATE
+  // =========================================================================
+  const LS_KEY = 'anatRecall_state_v1';
+  const IDB_NAME = 'AnatRecallImagesDB';
+  const IDB_STORE = 'images';
+  const IDB_VERSION = 1;
+
+  let dbInstance = null;
+  const imageObjectUrls = {}; // moduleId -> objectURL
+  const imageMeta = {}; // moduleId -> { size, type, name }
+
+  function openIDB() {
+    if (dbInstance) return Promise.resolve(dbInstance);
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) {
+        reject(new Error('IndexedDB не поддерживается браузером'));
+        return;
+      }
+      const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          db.createObjectStore(IDB_STORE, { keyPath: 'moduleId' });
+        }
+      };
+      req.onsuccess = (e) => {
+        dbInstance = e.target.result;
+        resolve(dbInstance);
+      };
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbSaveImage(moduleId, blob, fileName = '') {
+    const db = await openIDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put({
+        moduleId,
+        blob,
+        name: fileName || `${moduleId}.png`,
+        type: blob.type || 'image/png',
+        updatedAt: Date.now()
+      });
+      tx.oncomplete = () => {
+        if (imageObjectUrls[moduleId]) URL.revokeObjectURL(imageObjectUrls[moduleId]);
+        imageObjectUrls[moduleId] = URL.createObjectURL(blob);
+        imageMeta[moduleId] = { size: blob.size, type: blob.type, name: fileName || `${moduleId}.png` };
+        resolve();
+      };
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function idbDeleteImage(moduleId) {
+    const db = await openIDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(moduleId);
+      tx.oncomplete = () => {
+        if (imageObjectUrls[moduleId]) {
+          URL.revokeObjectURL(imageObjectUrls[moduleId]);
+          delete imageObjectUrls[moduleId];
+        }
+        delete imageMeta[moduleId];
+        resolve();
+      };
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function idbLoadAllImages() {
+    try {
+      const db = await openIDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).getAll();
+        req.onsuccess = () => {
+          const rows = req.result || [];
+          rows.forEach((row) => {
+            if (row && row.blob) {
+              if (imageObjectUrls[row.moduleId]) URL.revokeObjectURL(imageObjectUrls[row.moduleId]);
+              imageObjectUrls[row.moduleId] = URL.createObjectURL(row.blob);
+              imageMeta[row.moduleId] = {
+                size: row.blob.size,
+                type: row.type || row.blob.type,
+                name: row.name || `${row.moduleId}.png`
+              };
+            }
+          });
+          resolve();
+        };
+        req.onerror = () => reject(req.error);
+      });
+    } catch (err) {
+      console.warn('IndexedDB unavailable:', err);
+    }
+  }
+
+  async function idbGetAllBlobs() {
+    const db = await openIDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).getAll();
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function createDefaultState() {
+    return {
+      version: 1,
+      modules: structuredClone(DEFAULT_MODULES),
+      terms: structuredClone(DEFAULT_TERMS),
+      masks: {}, // moduleId -> [{ id, type: 'term'|'curtain', termId, x, y, w, h }]
+      progress: {}, // termId -> { level: 0..5, ease: 2.5, nextReview: 0, correct: 0, wrong: 0, streak: 0, lastReviewed: 0 }
+      settings: {
+        theme: 'light',
+        accent: 'en-GB',
+        autoSpeak: true,
+        speechRate: 0.92,
+        selectedScope: 'all'
+      }
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return createDefaultState();
+      const parsed = JSON.parse(raw);
+      const base = createDefaultState();
+      return {
+        version: 1,
+        modules: Array.isArray(parsed.modules) && parsed.modules.length ? parsed.modules : base.modules,
+        terms: Array.isArray(parsed.terms) && parsed.terms.length ? parsed.terms : base.terms,
+        masks: parsed.masks && typeof parsed.masks === 'object' ? parsed.masks : {},
+        progress: parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {},
+        settings: { ...base.settings, ...(parsed.settings || {}) }
+      };
+    } catch (e) {
+      console.warn('Failed to parse localStorage state:', e);
+      return createDefaultState();
+    }
+  }
+
+  let state = loadState();
+
+  function saveState() {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(state));
+    } catch (e) {
+      showToast('Не удалось сохранить в localStorage: ' + e.message);
+    }
+    updateHeaderPill();
+  }
+
+  // =========================================================================
+  // 3. HELPERS, SRS ALGORITHM, SPEECH, DIFF
+  // =========================================================================
+  const LEVEL_LABELS = ['Новый', 'Изучается', 'Изучается', 'Повторение', 'Повторение', 'Выучен'];
+  const SRS_INTERVALS_MIN = [0, 5, 30, 360, 1440, 4320]; // minutes per level 0..5
+
+  function uid(prefix = 'id') {
+    return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function showToast(msg) {
+    const c = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    c.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = '0';
+      el.style.transition = 'opacity 0.25s';
+      setTimeout(() => el.remove(), 260);
+    }, 2600);
+  }
+
+  function getProgress(termId) {
+    if (!state.progress[termId]) {
+      state.progress[termId] = {
+        level: 0,
+        ease: 2.5,
+        nextReview: 0,
+        correct: 0,
+        wrong: 0,
+        streak: 0,
+        lastReviewed: 0
+      };
+    }
+    return state.progress[termId];
+  }
+
+  /**
+   * quality: 1 = Не помню, 2 = Трудно, 3 = Знаю
+   */
+  function recordSRS(termId, quality) {
+    const p = getProgress(termId);
+    const now = Date.now();
+    p.lastReviewed = now;
+
+    if (quality === 1) {
+      p.level = Math.max(0, p.level - 2);
+      if (p.level > 1) p.level = 1;
+      p.ease = Math.max(1.3, p.ease - 0.2);
+      p.wrong += 1;
+      p.streak = 0;
+      p.nextReview = now + 60 * 1000; // 1 min
+    } else if (quality === 2) {
+      p.level = Math.min(4, Math.max(1, p.level));
+      p.ease = Math.max(1.4, p.ease - 0.08);
+      p.correct += 1;
+      p.streak += 1;
+      p.nextReview = now + SRS_INTERVALS_MIN[p.level] * 60 * 1000 * 0.6;
+    } else {
+      p.level = Math.min(5, p.level + 1);
+      p.ease = Math.min(3.0, p.ease + 0.1);
+      p.correct += 1;
+      p.streak += 1;
+      const baseMin = SRS_INTERVALS_MIN[p.level] || 4320;
+      p.nextReview = now + baseMin * 60 * 1000 * (p.ease / 2.2);
+    }
+    saveState();
+  }
+
+  function getTermWeight(termId) {
+    const p = getProgress(termId);
+    const now = Date.now();
+    let weight = 10;
+    // Lower level = much higher weight
+    weight += (5 - p.level) * 9;
+    // Overdue boost
+    if (p.nextReview <= now) weight += 16;
+    // Mistakes boost
+    weight += Math.min(25, p.wrong * 5);
+    // Slight cooldown if just answered correctly
+    if (now - p.lastReviewed < 25000 && p.streak > 0) weight *= 0.25;
+    return Math.max(1, weight);
+  }
+
+  function pickWeightedItem(items, getTermIdFn, lastKey = null, getKeyFn = getTermIdFn) {
+    if (!items.length) return null;
+    let pool = items;
+    if (items.length > 1 && lastKey !== null) {
+      const filtered = items.filter((it) => getKeyFn(it) !== lastKey);
+      if (filtered.length) pool = filtered;
+    }
+    const weights = pool.map((it) => getTermWeight(getTermIdFn(it)));
+    const total = weights.reduce((a, b) => a + b, 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < pool.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return pool[i];
+    }
+    return pool[pool.length - 1];
+  }
+
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function getModuleById(id) {
+    return state.modules.find((m) => m.id === id);
+  }
+
+  function getTermById(id) {
+    return state.terms.find((t) => t.id === id);
+  }
+
+  function getModuleTerms(moduleId) {
+    return state.terms.filter((t) => t.module === moduleId);
+  }
+
+  function getModuleMasks(moduleId) {
+    return state.masks[moduleId] || [];
+  }
+
+  function getScopeModuleIds(scope) {
+    if (scope === 'all') return state.modules.map((m) => m.id);
+    return state.modules.some((m) => m.id === scope) ? [scope] : state.modules.map((m) => m.id);
+  }
+
+  function getScopeTerms(scope) {
+    const ids = new Set(getScopeModuleIds(scope));
+    return state.terms.filter((t) => ids.has(t.module));
+  }
+
+  function getCalibratedDiagramItems(scope) {
+    const modIds = getScopeModuleIds(scope);
+    const items = [];
+    modIds.forEach((mId) => {
+      if (!imageObjectUrls[mId]) return;
+      const masks = getModuleMasks(mId).filter((m) => m.type === 'term' && m.termId && getTermById(m.termId));
+      masks.forEach((mask) => {
+        items.push({ moduleId: mId, mask, term: getTermById(mask.termId) });
+      });
+    });
+    return items;
+  }
+
+  // Speech Synthesis
+  let availableVoices = [];
+  function loadVoices() {
+    if (!('speechSynthesis' in window)) return;
+    availableVoices = window.speechSynthesis.getVoices() || [];
+  }
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+  }
+
+  function speakText(text) {
+    if (!('speechSynthesis' in window)) {
+      showToast('Озвучка (Web Speech API) не поддерживается в этом браузере.');
+      return;
+    }
+    if (!text) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    const targetLang = state.settings.accent || 'en-GB';
+    utter.lang = targetLang;
+    utter.rate = Number(state.settings.speechRate) || 0.92;
+    if (!availableVoices.length) loadVoices();
+    const exactVoice = availableVoices.find((v) => v.lang.toLowerCase() === targetLang.toLowerCase());
+    const fallbackVoice = availableVoices.find((v) => v.lang.toLowerCase().startsWith('en'));
+    if (exactVoice) utter.voice = exactVoice;
+    else if (fallbackVoice) utter.voice = fallbackVoice;
+    window.speechSynthesis.speak(utter);
+  }
+
+  // Answer normalization & Character-by-character LCS diff
+  function normalizeAnswer(str) {
+    return String(str || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, ' ');
+  }
+
+  function getAcceptedList(term) {
+    const set = new Set([normalizeAnswer(term.en)]);
+    (term.acceptedAnswers || []).forEach((a) => {
+      const n = normalizeAnswer(a);
+      if (n) set.add(n);
+    });
+    return Array.from(set);
+  }
+
+  function checkTypedAnswer(input, term) {
+    const norm = normalizeAnswer(input);
+    const accepted = getAcceptedList(term);
+    return accepted.includes(norm);
+  }
+
+  function levenshtein(a, b) {
+    const m = a.length, n = b.length;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      }
+    }
+    return dp[m][n];
+  }
+
+  function buildCharDiffHTML(userRaw, term) {
+    const userStr = normalizeAnswer(userRaw);
+    const accepted = getAcceptedList(term);
+    let bestTarget = accepted[0] || normalizeAnswer(term.en);
+    let bestDist = Infinity;
+    accepted.forEach((cand) => {
+      const d = levenshtein(userStr, cand);
+      if (d < bestDist) {
+        bestDist = d;
+        bestTarget = cand;
+      }
+    });
+
+    // LCS alignment between userStr and bestTarget
+    const m = userStr.length, n = bestTarget.length;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = m - 1; i >= 0; i--) {
+      for (let j = n - 1; j >= 0; j--) {
+        if (userStr[i] === bestTarget[j]) dp[i][j] = 1 + dp[i + 1][j + 1];
+        else dp[i][j] = Math.max(dp[i + 1][j], dp[i][j + 1]);
+      }
+    }
+
+    let i = 0, j = 0;
+    let userHtml = '';
+    let targetHtml = '';
+    while (i < m && j < n) {
+      if (userStr[i] === bestTarget[j]) {
+        const ch = escapeHtml(userStr[i]);
+        userHtml += `<span class="diff-ok">${ch}</span>`;
+        targetHtml += `<span class="diff-ok">${ch}</span>`;
+        i++; j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        userHtml += `<span class="diff-err">${escapeHtml(userStr[i])}</span>`;
+        i++;
+      } else {
+        targetHtml += `<span class="diff-miss">${escapeHtml(bestTarget[j])}</span>`;
+        j++;
+      }
+    }
+    while (i < m) {
+      userHtml += `<span class="diff-err">${escapeHtml(userStr[i])}</span>`;
+      i++;
+    }
+    while (j < n) {
+      targetHtml += `<span class="diff-miss">${escapeHtml(bestTarget[j])}</span>`;
+      j++;
+    }
+
+    return `
+      <div class="diff-box">
+        <div class="xs muted" style="font-family:inherit; margin-bottom:2px;">Ваш ввод (красным — лишние/ошибочные буквы):</div>
+        <div>${userHtml || '<span class="muted">(пусто)</span>'}</div>
+        <div class="xs muted" style="font-family:inherit; margin:8px 0 2px;">Правильно (выделены пропущенные/нужные буквы):</div>
+        <div>${targetHtml}</div>
+      </div>
+    `;
+  }
+
+  function renderLevelBars(level) {
+    let html = '<span class="level-bars" title="Уровень: ' + level + '/5 (' + LEVEL_LABELS[level] + ')">';
+    const cls = level <= 1 ? 'filled-low' : level <= 3 ? 'filled-mid' : 'filled-high';
+    for (let i = 1; i <= 5; i++) {
+      html += `<span class="level-bar ${i <= level ? cls : ''}"></span>`;
+    }
+    html += '</span>';
+    return html;
+  }
+
+  function getModuleStats(moduleId) {
+    const terms = getModuleTerms(moduleId);
+    if (!terms.length) return { total: 0, learned: 0, masteryPct: 0, maskedTerms: 0 };
+    let levelSum = 0;
+    let learned = 0;
+    terms.forEach((t) => {
+      const p = getProgress(t.id);
+      levelSum += p.level;
+      if (p.level >= 4) learned++;
+    });
+    const masks = getModuleMasks(moduleId).filter((m) => m.type === 'term' && m.termId);
+    const maskedTermIds = new Set(masks.map((m) => m.termId));
+    return {
+      total: terms.length,
+      learned,
+      masteryPct: Math.round((levelSum / (terms.length * 5)) * 100),
+      maskedTerms: maskedTermIds.size,
+      totalMasks: masks.length,
+      curtains: getModuleMasks(moduleId).filter((m) => m.type === 'curtain').length,
+      hasImage: Boolean(imageObjectUrls[moduleId])
+    };
+  }
+
+  function updateHeaderPill() {
+    const total = state.terms.length;
+    const learned = state.terms.filter((t) => getProgress(t.id).level >= 4).length;
+    const pill = document.getElementById('headerMasteryPill');
+    if (pill) pill.textContent = `Освоено: ${learned} / ${total}`;
+  }
+
+  // =========================================================================
+  // 4. NAVIGATION & GLOBAL VIEW STATE
+  // =========================================================================
+  let currentView = 'dashboard';
+  let currentSpeakableTerm = '';
+
+  // Study runtime state
+  const study = {
+    mode: 'recall',
+    currentItem: null, // { moduleId, mask, term } or { term }
+    lastKey: null,
+    revealed: false,
+    hintOpen: false,
+    answered: false,
+    typingWrong: false,
+    lastInput: '',
+    quizOptions: [],
+    selectedOptionId: null,
+    findPromptType: 'en', // 'en' | 'ru' | 'both'
+    findFeedback: null, // { correct, clickedMaskId, clickedTerm }
+    cardsSubMode: 'flashcards', // 'flashcards' | 'dictation'
+    cardsDir: 'en-ru', // 'en-ru' | 'ru-en' | 'mix'
+    cardsEffectiveDir: 'en-ru',
+    dictationPrompt: 'both', // 'ru' | 'audio' | 'both'
+    cardFlipped: false,
+    drillTermIds: null, // array of termIds when drilling mistakes
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    // Exam state
+    exam: {
+      active: false,
+      finished: false,
+      format: 'typing', // 'typing' | 'quiz' | 'mixed'
+      scope: 'all',
+      queue: [],
+      index: 0,
+      results: [], // { term, userAnswer, correct, moduleId }
+      startTime: 0,
+      elapsedSec: 0,
+      timerId: null
+    }
+  };
+
+  // Editor runtime state
+  const editor = {
+    moduleId: 'respiratory',
+    tool: 'term', // 'term' | 'curtain' | 'pan'
+    selectedMaskId: null,
+    armedTermId: null,
+    maskOpacity: 0.78,
+    zoom: 1,
+    panX: 0,
+    panY: 0
+  };
+
+  function setTheme(theme) {
+    state.settings.theme = theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    saveState();
+  }
+
+  function closeMobileSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarBackdrop').classList.remove('open');
+  }
+
+  function navigate(view, opts = {}) {
+    if (study.exam.timerId && view !== 'study-exam') {
+      clearInterval(study.exam.timerId);
+      study.exam.timerId = null;
+    }
+    currentView = view;
+    closeMobileSidebar();
+    document.querySelectorAll('.nav-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.view === view);
+    });
+
+    if (opts.moduleId) {
+      if (view === 'editor') {
+        editor.moduleId = opts.moduleId;
+        editor.selectedMaskId = null;
+        editor.armedTermId = null;
+        editor.zoom = 1; editor.panX = 0; editor.panY = 0;
+      } else {
+        state.settings.selectedScope = opts.moduleId;
+        saveState();
+      }
+    }
+
+    if (opts.drillTermIds) {
+      study.drillTermIds = [...opts.drillTermIds];
+    } else if (view !== 'study-cards' && view !== 'study-typing' && view !== 'study-recall') {
+      study.drillTermIds = null;
+    }
+
+    if (view.startsWith('study-')) {
+      const m = view.replace('study-', '');
+      study.mode = m;
+      if (m !== 'exam') {
+        study.zoom = 1; study.panX = 0; study.panY = 0;
+        loadNextStudyItem();
+      }
+    }
+
+    render();
+  }
+
+  // =========================================================================
+  // 5. MAIN RENDER ROUTER
+  // =========================================================================
+  function render() {
+    const main = document.getElementById('mainContent');
+    currentSpeakableTerm = '';
+
+    switch (currentView) {
+      case 'dashboard': renderDashboard(main); break;
+      case 'study-recall':
+      case 'study-typing':
+      case 'study-quiz':
+      case 'study-find':
+        renderVisualStudy(main);
+        break;
+      case 'study-cards':
+        renderCardsAndDictation(main);
+        break;
+      case 'study-exam':
+        renderExamView(main);
+        break;
+      case 'editor':
+        renderEditor(main);
+        break;
+      case 'terms':
+        renderTermsManager(main);
+        break;
+      case 'settings':
+        renderSettings(main);
+        break;
+      default:
+        renderDashboard(main);
+    }
+  }
+
+  // =========================================================================
+  // 6. VIEW: DASHBOARD
+  // =========================================================================
+  function renderDashboard(root) {
+    const totalTerms = state.terms.length;
+    const learnedTerms = state.terms.filter((t) => getProgress(t.id).level >= 4).length;
+    const overallPct = totalTerms
+      ? Math.round(
+          (state.terms.reduce((acc, t) => acc + getProgress(t.id).level, 0) / (totalTerms * 5)) * 100
+        )
+      : 0;
+    const dueCount = state.terms.filter((t) => getProgress(t.id).nextReview <= Date.now()).length;
+    const calibratedModules = state.modules.filter((m) => {
+      const st = getModuleStats(m.id);
+      return st.hasImage && st.maskedTerms > 0;
+    }).length;
+
+    const hardest = [...state.terms]
+      .map((t) => ({ term: t, p: getProgress(t.id) }))
+      .filter((x) => x.p.wrong > 0)
+      .sort((a, b) => b.p.wrong - a.p.wrong || a.p.level - b.p.level)
+      .slice(0, 5);
+
+    root.innerHTML = `
+      <div class="stack">
+        <div class="row-between">
+          <div>
+            <h1 style="margin:0; font-size:24px; letter-spacing:-0.02em;">Дашборд обучения</h1>
+            <div class="muted small">Активное вспоминание + интервальные повторения (Leitner / SM-2)</div>
+          </div>
+          <div class="row">
+            <button class="btn-outline" id="dashGoEditorBtn">🎨 Настроить маски на схемах</button>
+            <button class="btn-primary" id="dashStartCardsBtn">🗂️ Начать карточки сейчас</button>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div class="card">
+            <div class="kpi-value">${overallPct}%</div>
+            <div class="kpi-label">Общее владение терминологией</div>
+            <div class="progress-track" style="margin-top:10px;"><div class="progress-fill" style="width:${overallPct}%"></div></div>
+          </div>
+          <div class="card">
+            <div class="kpi-value">${learnedTerms} <span class="muted" style="font-size:16px;">/ ${totalTerms}</span></div>
+            <div class="kpi-label">Терминов выучено (уровень 4–5)</div>
+          </div>
+          <div class="card">
+            <div class="kpi-value">${dueCount}</div>
+            <div class="kpi-label">Терминов к повторению сейчас</div>
+          </div>
+          <div class="card">
+            <div class="kpi-value">${calibratedModules} <span class="muted" style="font-size:16px;">/ ${state.modules.length}</span></div>
+            <div class="kpi-label">Схем загружено и размечено</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Прогресс по модулям</h2>
+            <button class="btn-primary btn-sm" id="dashStartExamBtn">📝 Экзамен по всем (${totalTerms})</button>
+          </div>
+          <div class="grid-3">
+            ${state.modules.map((mod) => {
+              const st = getModuleStats(mod.id);
+              const imgBadge = st.hasImage
+                ? `<span class="pill success">Схема ✓</span>`
+                : `<span class="pill warning">Нет схемы</span>`;
+              const maskBadge = st.maskedTerms > 0
+                ? `<span class="pill primary">Маски: ${st.maskedTerms}/${st.total}</span>`
+                : `<span class="pill">Маски: 0</span>`;
+              return `
+                <div class="card" style="background:var(--surface-2); padding:15px;">
+                  <div class="row-between" style="margin-bottom:6px;">
+                    <strong>${escapeHtml(mod.titleRu)}</strong>
+                    <span class="pill">${st.masteryPct}%</span>
+                  </div>
+                  <div class="xs muted" style="margin-bottom:10px;">${escapeHtml(mod.titleEn)} · ${st.learned}/${st.total} выучено</div>
+                  <div class="progress-track" style="margin-bottom:12px;">
+                    <div class="progress-fill" style="width:${st.masteryPct}%"></div>
+                  </div>
+                  <div class="row" style="margin-bottom:12px;">
+                    ${imgBadge} ${maskBadge}
+                  </div>
+                  <div class="row">
+                    <button class="btn-sm btn-primary" data-dash-study="${mod.id}">
+                      ${st.hasImage && st.maskedTerms > 0 ? '🧠 Учить по схеме' : '🗂️ Карточки'}
+                    </button>
+                    <button class="btn-sm btn-outline" data-dash-edit="${mod.id}">🎨 Маски</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Самые сложные термины (Топ-5 по ошибкам)</h2>
+              ${hardest.length ? `<button class="btn-sm btn-warning" id="drillHardestBtn">Отработать сложные</button>` : ''}
+            </div>
+            ${hardest.length ? `
+              <div class="stack" style="gap:8px;">
+                ${hardest.map(({ term, p }) => `
+                  <div class="row-between" style="padding:9px 12px; border-radius:9px; background:var(--surface-2);">
+                    <div>
+                      <div style="font-weight:700;">${escapeHtml(term.en)}
+                        <button class="btn-ghost btn-sm" data-speak="${escapeHtml(term.en)}" title="Озвучить">🔊</button>
+                      </div>
+                      <div class="xs muted">${escapeHtml(term.ru)}</div>
+                    </div>
+                    <div class="row">
+                      ${renderLevelBars(p.level)}
+                      <span class="pill danger">Ошибок: ${p.wrong}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `
+              <div class="muted small" style="padding:18px 0;">
+                Ошибок пока нет. Начните тренировку в любом из 6 режимов — здесь появятся термины, требующие особого внимания.
+              </div>
+            `}
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Быстрый старт за 2 шага</h2>
+            </div>
+            <div class="stack" style="gap:10px;">
+              <div style="padding:12px; border-radius:10px; background:var(--surface-2);">
+                <strong>Шаг 1. Текстовые режимы работают сразу</strong>
+                <div class="small muted">Все 33 термина уже вшиты. Запускайте «Карточки и Диктант» или «Экзамен» прямо сейчас.</div>
+              </div>
+              <div style="padding:12px; border-radius:10px; background:var(--surface-2);">
+                <strong>Шаг 2. Загрузите ваши схемы в Редактор масок</strong>
+                <div class="small muted">Перетащите фотографии учебника/схем для каждой системы, закройте лишний текст «Глухой шторкой» и расставьте маски на подписи — откроются все 4 визуальных режима Image Occlusion.</div>
+              </div>
+              <div class="row">
+                <button class="btn-primary btn-sm" data-quick-nav="editor">Открыть Редактор масок</button>
+                <button class="btn-outline btn-sm" data-quick-nav="study-cards">Карточки / Диктант</button>
+                <button class="btn-outline btn-sm" data-quick-nav="study-exam">Экзамен</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    root.querySelector('#dashGoEditorBtn')?.addEventListener('click', () => navigate('editor'));
+    root.querySelector('#dashStartCardsBtn')?.addEventListener('click', () => navigate('study-cards'));
+    root.querySelector('#dashStartExamBtn')?.addEventListener('click', () => {
+      study.exam.scope = 'all';
+      navigate('study-exam');
+    });
+    root.querySelector('#drillHardestBtn')?.addEventListener('click', () => {
+      navigate('study-cards', { drillTermIds: hardest.map((h) => h.term.id) });
+    });
+    root.querySelectorAll('[data-dash-study]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mId = btn.dataset.dashStudy;
+        const st = getModuleStats(mId);
+        navigate(st.hasImage && st.maskedTerms > 0 ? 'study-recall' : 'study-cards', { moduleId: mId });
+      });
+    });
+    root.querySelectorAll('[data-dash-edit]').forEach((btn) => {
+      btn.addEventListener('click', () => navigate('editor', { moduleId: btn.dataset.dashEdit }));
+    });
+    root.querySelectorAll('[data-quick-nav]').forEach((btn) => {
+      btn.addEventListener('click', () => navigate(btn.dataset.quickNav));
+    });
+    bindSpeakButtons(root);
+  }
+
+  // =========================================================================
+  // 7. STUDY LOGIC & VISUAL MODES (MODES 1, 2, 3, 4)
+  // =========================================================================
+  function buildScopeSelectHTML(currentScope) {
+    return `
+      <select id="scopeSelect" style="width:auto; min-width:230px;">
+        <option value="all" ${currentScope === 'all' ? 'selected' : ''}>🌐 Все темы вперемешку (${state.terms.length})</option>
+        ${state.modules.map((m) => `
+          <option value="${escapeHtml(m.id)}" ${currentScope === m.id ? 'selected' : ''}>
+            ${escapeHtml(m.titleRu)} (${getModuleTerms(m.id).length})
+          </option>
+        `).join('')}
+      </select>
+    `;
+  }
+
+  function loadNextStudyItem() {
+    study.revealed = false;
+    study.hintOpen = false;
+    study.answered = false;
+    study.typingWrong = false;
+    study.lastInput = '';
+    study.selectedOptionId = null;
+    study.findFeedback = null;
+    study.cardFlipped = false;
+
+    const scope = state.settings.selectedScope || 'all';
+
+    if (['recall', 'typing', 'quiz', 'find'].includes(study.mode)) {
+      let items = getCalibratedDiagramItems(scope);
+      if (study.drillTermIds && study.drillTermIds.length) {
+        const set = new Set(study.drillTermIds);
+        const filtered = items.filter((it) => set.has(it.term.id));
+        if (filtered.length) items = filtered;
+      }
+      if (!items.length) {
+        study.currentItem = null;
+        return;
+      }
+      const next = pickWeightedItem(
+        items,
+        (it) => it.term.id,
+        study.lastKey,
+        (it) => `${it.moduleId}:${it.mask.id}`
+      );
+      study.currentItem = next;
+      study.lastKey = `${next.moduleId}:${next.mask.id}`;
+
+      if (study.mode === 'quiz') {
+        study.quizOptions = generateQuizOptions(next.term);
+      }
+    } else if (study.mode === 'cards') {
+      let pool = getScopeTerms(scope);
+      if (study.drillTermIds && study.drillTermIds.length) {
+        const set = new Set(study.drillTermIds);
+        const filtered = state.terms.filter((t) => set.has(t.id));
+        if (filtered.length) pool = filtered;
+      }
+      if (!pool.length) {
+        study.currentItem = null;
+        return;
+      }
+      const nextTerm = pickWeightedItem(pool, (t) => t.id, study.lastKey, (t) => t.id);
+      study.currentItem = { term: nextTerm, moduleId: nextTerm.module };
+      study.lastKey = nextTerm.id;
+      study.cardsEffectiveDir =
+        study.cardsDir === 'mix' ? (Math.random() < 0.5 ? 'en-ru' : 'ru-en') : study.cardsDir;
+
+      if (study.cardsSubMode === 'dictation' && (study.dictationPrompt === 'audio' || study.dictationPrompt === 'both')) {
+        setTimeout(() => speakText(nextTerm.en), 120);
+      }
+    }
+  }
+
+  function generateQuizOptions(targetTerm) {
+    // Same anatomical system distractors first
+    const sameMod = shuffle(
+      state.terms.filter((t) => t.module === targetTerm.module && t.id !== targetTerm.id)
+    );
+    const otherMod = shuffle(
+      state.terms.filter((t) => t.module !== targetTerm.module && t.id !== targetTerm.id)
+    );
+    const distractors = [...sameMod, ...otherMod].slice(0, 3);
+    return shuffle([targetTerm, ...distractors]);
+  }
+
+  function renderVisualStudy(root) {
+    const modeTitles = {
+      recall: '1. Схема: Вспомни и проверь (Image Occlusion)',
+      typing: '2. Схема: Ввод с клавиатуры (Typing)',
+      quiz: '3. Схема: Выбор из 4 вариантов (Quiz)',
+      find: '4. Обратный режим: Найди на картинке'
+    };
+
+    const scope = state.settings.selectedScope || 'all';
+    const items = getCalibratedDiagramItems(scope);
+    const uncalibratedMods = getScopeModuleIds(scope)
+      .filter((mId) => !imageObjectUrls[mId] || !getModuleMasks(mId).some((m) => m.type === 'term' && m.termId))
+      .map((mId) => getModuleById(mId))
+      .filter(Boolean);
+
+    if (!items.length || !study.currentItem) {
+      const targetModId = scope === 'all' ? state.modules[0]?.id : scope;
+      const targetMod = getModuleById(targetModId);
+      const hasImg = targetModId && Boolean(imageObjectUrls[targetModId]);
+      root.innerHTML = `
+        <div class="stack">
+          <div class="row-between">
+            <h1 style="margin:0; font-size:22px;">${modeTitles[study.mode]}</h1>
+            ${buildScopeSelectHTML(scope)}
+          </div>
+          <div class="card" style="text-align:center; padding:42px 24px; max-width:680px; margin:20px auto;">
+            <div style="font-size:44px; margin-bottom:10px;">🖼️</div>
+            <h2 style="margin:0 0 8px;">Нужна калибровка схемы</h2>
+            <p class="muted" style="margin:0 auto 20px; max-width:500px;">
+              ${!hasImg
+                ? `Для выбранной области ещё не загружено изображение схемы (${escapeHtml(targetMod?.titleRu || 'темы')}). Загрузите ваше фото учебника или картинку в Редакторе масок и закройте текстовые подписи.`
+                : `Изображение загружено, но ещё не расставлены маски терминов. Откройте Редактор масок и обведите подписи на картинке.`}
+            </p>
+            <div class="row" style="justify-content:center;">
+              <button class="btn-primary btn-lg" id="setupGoEditorBtn">🎨 Открыть Редактор масок</button>
+              <button class="btn-outline btn-lg" id="setupGoCardsBtn">🗂️ Учить карточки без картинки</button>
+            </div>
+          </div>
+        </div>
+      `;
+      bindScopeSelect(root);
+      root.querySelector('#setupGoEditorBtn')?.addEventListener('click', () => navigate('editor', { moduleId: targetModId }));
+      root.querySelector('#setupGoCardsBtn')?.addEventListener('click', () => navigate('study-cards'));
+      return;
+    }
+
+    const { moduleId, mask, term } = study.currentItem;
+    const mod = getModuleById(moduleId);
+    const masks = getModuleMasks(moduleId);
+    const p = getProgress(term.id);
+    currentSpeakableTerm = term.en;
+
+    // Build diagram masks HTML
+    const masksHtml = masks.map((m) => {
+      const style = `left:${m.x}%; top:${m.y}%; width:${m.w}%; height:${m.h}%;`;
+      if (m.type === 'curtain') {
+        return `<div class="mask-box study-curtain" style="${style}"></div>`;
+      }
+      if (study.mode === 'find') {
+        let cls = 'mask-box study-closed study-clickable';
+        if (study.findFeedback) {
+          if (m.termId === term.id) cls = 'mask-box study-revealed';
+          else if (m.id === study.findFeedback.clickedMaskId && !study.findFeedback.correct) cls = 'mask-box study-wrong';
+          else cls = 'mask-box study-closed';
+        }
+        return `<div class="${cls}" data-find-mask="${m.id}" style="${style}"></div>`;
+      } else {
+        let cls = 'mask-box study-closed';
+        if (m.id === mask.id) {
+          if (study.revealed) cls = 'mask-box study-revealed';
+          else if (study.typingWrong) cls = 'mask-box study-wrong';
+          else cls = 'mask-box study-target';
+        }
+        return `<div class="${cls}" style="${style}"></div>`;
+      }
+    }).join('');
+
+    // Build Right Control Panel depending on mode
+    let controlPanelHtml = '';
+
+    if (study.mode === 'recall') {
+      controlPanelHtml = `
+        <div class="card stack">
+          <div class="row-between">
+            <span class="pill primary">${escapeHtml(mod?.titleRu || '')}</span>
+            <div class="row">${renderLevelBars(p.level)} <span class="xs muted">${LEVEL_LABELS[p.level]}</span></div>
+          </div>
+          <div class="small muted">Вспомните английское название и русский перевод для подсвеченной синей маски <strong style="color:var(--primary)">?</strong> на схеме.</div>
+
+          ${term.hint ? `
+            <div>
+              <button class="btn-outline btn-sm" id="toggleHintBtn">💡 ${study.hintOpen ? 'Скрыть подсказку' : 'Подсказка функции'} <span class="kbd">H</span></button>
+              ${study.hintOpen ? `<div class="hint-box">${escapeHtml(term.hint)}</div>` : ''}
+            </div>
+          ` : ''}
+
+          ${!study.revealed ? `
+            <button class="btn-primary btn-lg" id="revealAnswerBtn">Показать ответ <span class="kbd">Space</span></button>
+          ` : `
+            <div class="answer-box">
+              <div class="row-between">
+                <div class="term-en-big">${escapeHtml(term.en)}</div>
+                <button class="btn-outline btn-sm" data-speak="${escapeHtml(term.en)}">🔊 <span class="kbd">R</span></button>
+              </div>
+              <div class="term-ru-big">${escapeHtml(term.ru)}</div>
+              ${term.diagramNumber ? `<div class="xs muted" style="margin-top:4px;">Номер на схеме: №${term.diagramNumber}</div>` : ''}
+            </div>
+            <div>
+              <div class="xs muted" style="margin-bottom:6px;">Оцените, насколько уверенно вы вспомнили термин:</div>
+              <div class="rating-grid">
+                <button class="btn-danger" data-rate="1">Не помню <span class="kbd">1</span></button>
+                <button class="btn-warning" data-rate="2">Трудно <span class="kbd">2</span></button>
+                <button class="btn-success" data-rate="3">Знаю <span class="kbd">3</span></button>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    } else if (study.mode === 'typing') {
+      controlPanelHtml = `
+        <div class="card stack">
+          <div class="row-between">
+            <span class="pill primary">${escapeHtml(mod?.titleRu || '')}</span>
+            <div class="row">${renderLevelBars(p.level)} <span class="xs muted">${LEVEL_LABELS[p.level]}</span></div>
+          </div>
+          <div class="small muted">Введите английский термин для подсвеченной маски <strong style="color:var(--primary)">?</strong> (регистр и лишние пробелы не влияют).</div>
+
+          ${term.hint ? `
+            <div>
+              <button class="btn-outline btn-sm" id="toggleHintBtn">💡 ${study.hintOpen ? 'Скрыть подсказку' : 'Подсказка функции'} <span class="kbd">H</span></button>
+              ${study.hintOpen ? `<div class="hint-box">${escapeHtml(term.hint)}</div>` : ''}
+            </div>
+          ` : ''}
+
+          <form id="typingForm" class="stack" style="gap:10px;">
+            <input type="text" id="typingInput" placeholder="Введите термин на английском..." autocomplete="off" spellcheck="false" value="${escapeHtml(study.answered ? study.lastInput : '')}" ${study.answered && !study.typingWrong ? 'disabled' : ''} />
+            ${!study.answered ? `
+              <div class="row">
+                <button type="submit" class="btn-primary btn-lg" style="flex:1;">Проверить <span class="kbd">Enter</span></button>
+                <button type="button" class="btn-outline" id="typingGiveUpBtn">Не знаю</button>
+              </div>
+            ` : ''}
+          </form>
+
+          ${study.answered && !study.typingWrong ? `
+            <div class="answer-box" style="border-color:var(--success); background:var(--success-soft);">
+              <div class="row-between">
+                <strong style="color:var(--success);">✓ Верно!</strong>
+                <button class="btn-outline btn-sm" data-speak="${escapeHtml(term.en)}">🔊 <span class="kbd">R</span></button>
+              </div>
+              <div class="term-en-big" style="margin-top:4px;">${escapeHtml(term.en)}</div>
+              <div class="term-ru-big">${escapeHtml(term.ru)}</div>
+            </div>
+            <button class="btn-primary btn-lg" id="nextStudyBtn">Следующий термин → <span class="kbd">Enter</span></button>
+          ` : ''}
+
+          ${study.answered && study.typingWrong ? `
+            <div class="answer-box" style="border-color:var(--danger);">
+              <div class="row-between" style="margin-bottom:8px;">
+                <strong style="color:var(--danger);">✗ Есть ошибка в написании</strong>
+                <button class="btn-outline btn-sm" data-speak="${escapeHtml(term.en)}">🔊 <span class="kbd">R</span></button>
+              </div>
+              <div style="font-weight:700; font-size:17px;">${escapeHtml(term.en)} <span class="muted" style="font-weight:400;">— ${escapeHtml(term.ru)}</span></div>
+              <div style="margin-top:8px;">${buildCharDiffHTML(study.lastInput, term)}</div>
+            </div>
+            <div class="row">
+              <button class="btn-warning" id="retryReinforceBtn" style="flex:1;">✍️ Ввести повторно для закрепления</button>
+              <button class="btn-outline" id="nextStudyBtn">Дальше →</button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    } else if (study.mode === 'quiz') {
+      controlPanelHtml = `
+        <div class="card stack">
+          <div class="row-between">
+            <span class="pill primary">${escapeHtml(mod?.titleRu || '')}</span>
+            <div class="row">${renderLevelBars(p.level)} <span class="xs muted">${LEVEL_LABELS[p.level]}</span></div>
+          </div>
+          <div class="small muted">Выберите правильное название для подсвеченной маски <strong style="color:var(--primary)">?</strong> (варианты из этой же системы):</div>
+
+          <div class="quiz-options">
+            ${study.quizOptions.map((opt, idx) => {
+              let cls = 'quiz-option';
+              if (study.answered) {
+                if (opt.id === term.id) cls += ' correct';
+                else if (opt.id === study.selectedOptionId) cls += ' wrong';
+              }
+              return `
+                <button class="${cls}" data-quiz-opt="${opt.id}" ${study.answered ? 'disabled' : ''}>
+                  <span class="kbd">${idx + 1}</span>
+                  <span>${escapeHtml(opt.en)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          ${study.answered ? `
+            <div class="answer-box">
+              <div class="row-between">
+                <div class="term-en-big" style="font-size:20px;">${escapeHtml(term.en)}</div>
+                <button class="btn-outline btn-sm" data-speak="${escapeHtml(term.en)}">🔊 <span class="kbd">R</span></button>
+              </div>
+              <div class="term-ru-big" style="font-size:15px;">${escapeHtml(term.ru)}</div>
+              ${term.hint ? `<div class="hint-box">${escapeHtml(term.hint)}</div>` : ''}
+            </div>
+            <button class="btn-primary btn-lg" id="nextStudyBtn">Следующий вопрос → <span class="kbd">Enter</span></button>
+          ` : ''}
+        </div>
+      `;
+    } else if (study.mode === 'find') {
+      const showEn = study.findPromptType === 'en' || study.findPromptType === 'both';
+      const showRu = study.findPromptType === 'ru' || study.findPromptType === 'both';
+      controlPanelHtml = `
+        <div class="card stack">
+          <div class="row-between">
+            <span class="pill primary">${escapeHtml(mod?.titleRu || '')}</span>
+            <div class="tabs">
+              <button class="tab-btn ${study.findPromptType === 'en' ? 'active' : ''}" data-find-lang="en">EN</button>
+              <button class="tab-btn ${study.findPromptType === 'ru' ? 'active' : ''}" data-find-lang="ru">RU</button>
+              <button class="tab-btn ${study.findPromptType === 'both' ? 'active' : ''}" data-find-lang="both">EN+RU</button>
+            </div>
+          </div>
+
+          <div class="answer-box" style="text-align:center;">
+            <div class="xs muted" style="margin-bottom:6px;">Кликните на схеме по маске, скрывающей этот орган:</div>
+            ${showEn ? `<div class="term-en-big">${escapeHtml(term.en)}</div>` : ''}
+            ${showRu ? `<div class="term-ru-big" style="${!showEn ? 'font-size:21px; font-weight:700; color:var(--text);' : ''}">${escapeHtml(term.ru)}</div>` : ''}
+            ${showEn ? `<div style="margin-top:8px;"><button class="btn-outline btn-sm" data-speak="${escapeHtml(term.en)}">🔊 Озвучить <span class="kbd">R</span></button></div>` : ''}
+          </div>
+
+          ${term.hint && !study.findFeedback ? `
+            <div>
+              <button class="btn-outline btn-sm" id="toggleHintBtn">💡 ${study.hintOpen ? 'Скрыть подсказку' : 'Подсказка функции'} <span class="kbd">H</span></button>
+              ${study.hintOpen ? `<div class="hint-box">${escapeHtml(term.hint)}</div>` : ''}
+            </div>
+          ` : ''}
+
+          ${study.findFeedback ? `
+            <div class="answer-box" style="border-color:${study.findFeedback.correct ? 'var(--success)' : 'var(--danger)'};">
+              ${study.findFeedback.correct
+                ? `<strong style="color:var(--success);">✓ Точно в цель!</strong>`
+                : `<strong style="color:var(--danger);">✗ Мимо!</strong>
+                   <div class="small muted" style="margin-top:4px;">Вы нажали на: <strong>${escapeHtml(study.findFeedback.clickedTerm?.en || '—')}</strong> (${escapeHtml(study.findFeedback.clickedTerm?.ru || '')}). Верная область выделена зелёным.</div>`}
+              <div style="margin-top:8px; font-weight:700;">${escapeHtml(term.en)} — ${escapeHtml(term.ru)}
+                <button class="btn-ghost btn-sm" data-speak="${escapeHtml(term.en)}">🔊</button>
+              </div>
+            </div>
+            <button class="btn-primary btn-lg" id="nextStudyBtn">Следующий термин → <span class="kbd">Enter</span></button>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    root.innerHTML = `
+      <div class="stack">
+        <div class="row-between">
+          <div>
+            <h1 style="margin:0; font-size:21px;">${modeTitles[study.mode]}</h1>
+            ${study.drillTermIds ? `<div class="pill warning" style="margin-top:4px;">Режим отработки ошибок (${study.drillTermIds.length} терм.) <button class="btn-ghost btn-sm" id="clearDrillBtn" style="padding:0 4px;">✕</button></div>` : ''}
+          </div>
+          <div class="row">
+            ${buildScopeSelectHTML(scope)}
+            <button class="btn-outline btn-sm" id="openEditorForCurrentBtn">🎨 Править маски</button>
+          </div>
+        </div>
+
+        ${uncalibratedMods.length && scope === 'all' ? `
+          <div class="small muted" style="padding:8px 12px; background:var(--warning-soft); border-radius:9px; color:var(--text);">
+            ℹ️ В смешанном визуальном режиме участвуют только размеченные схемы. Не размечены: <strong>${uncalibratedMods.map((m) => escapeHtml(m.titleRu)).join(', ')}</strong>.
+          </div>
+        ` : ''}
+
+        <div class="study-grid">
+          <div>
+            <div class="canvas-toolbar">
+              <span class="small muted">Схема: <strong>${escapeHtml(mod?.titleRu || '')}</strong> · перетаскивайте фон для панорамирования</span>
+              <div class="row" style="gap:6px;">
+                <button class="btn-outline btn-sm" id="studyZoomOut">−</button>
+                <span class="xs muted" id="studyZoomVal">${Math.round(study.zoom * 100)}%</span>
+                <button class="btn-outline btn-sm" id="studyZoomIn">+</button>
+                <button class="btn-outline btn-sm" id="studyZoomReset">100%</button>
+              </div>
+            </div>
+            <div class="canvas-viewport" id="studyViewport">
+              <div class="canvas-stage" id="studyStage" style="transform: translate(${study.panX}px, ${study.panY}px) scale(${study.zoom});">
+                <img src="${imageObjectUrls[moduleId]}" alt="${escapeHtml(mod?.titleEn || 'Diagram')}" draggable="false" />
+                <div class="masks-layer">${masksHtml}</div>
+              </div>
+            </div>
+          </div>
+
+          ${controlPanelHtml}
+        </div>
+      </div>
+    `;
+
+    bindScopeSelect(root);
+    bindSpeakButtons(root);
+    bindStudyCanvasPanZoom(root);
+
+    root.querySelector('#clearDrillBtn')?.addEventListener('click', () => {
+      study.drillTermIds = null;
+      loadNextStudyItem();
+      render();
+    });
+    root.querySelector('#openEditorForCurrentBtn')?.addEventListener('click', () => {
+      navigate('editor', { moduleId });
+    });
+    root.querySelector('#toggleHintBtn')?.addEventListener('click', () => {
+      study.hintOpen = !study.hintOpen;
+      render();
+    });
+
+    // Mode 1 handlers
+    root.querySelector('#revealAnswerBtn')?.addEventListener('click', () => revealRecallAnswer());
+    root.querySelectorAll('[data-rate]').forEach((btn) => {
+      btn.addEventListener('click', () => rateCurrentAndNext(Number(btn.dataset.rate)));
+    });
+
+    // Mode 2 handlers
+    const typingInput = root.querySelector('#typingInput');
+    if (typingInput && !study.answered) {
+      setTimeout(() => typingInput.focus(), 30);
+    }
+    root.querySelector('#typingForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitTypingAnswer(typingInput.value);
+    });
+    root.querySelector('#typingGiveUpBtn')?.addEventListener('click', () => {
+      submitTypingAnswer('');
+    });
+    root.querySelector('#retryReinforceBtn')?.addEventListener('click', () => {
+      study.answered = false;
+      study.typingWrong = false;
+      study.revealed = false;
+      study.lastInput = '';
+      render();
+    });
+
+    // Mode 3 handlers
+    root.querySelectorAll('[data-quiz-opt]').forEach((btn) => {
+      btn.addEventListener('click', () => submitQuizOption(btn.dataset.quizOpt));
+    });
+
+    // Mode 4 handlers
+    root.querySelectorAll('[data-find-lang]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        study.findPromptType = btn.dataset.findLang;
+        render();
+      });
+    });
+    root.querySelectorAll('[data-find-mask]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        if (study.findFeedback) return;
+        e.stopPropagation();
+        const clickedId = el.dataset.findMask;
+        const clickedMask = masks.find((m) => m.id === clickedId);
+        if (!clickedMask) return;
+        const isCorrect = clickedMask.termId === term.id;
+        study.findFeedback = {
+          correct: isCorrect,
+          clickedMaskId: clickedId,
+          clickedTerm: getTermById(clickedMask.termId)
+        };
+        recordSRS(term.id, isCorrect ? 3 : 1);
+        if (state.settings.autoSpeak) speakText(term.en);
+        render();
+      });
+    });
+
+    root.querySelector('#nextStudyBtn')?.addEventListener('click', () => {
+      loadNextStudyItem();
+      render();
+    });
+  }
+
+  function revealRecallAnswer() {
+    if (study.revealed) return;
+    study.revealed = true;
+    if (state.settings.autoSpeak && study.currentItem?.term) {
+      speakText(study.currentItem.term.en);
+    }
+    render();
+  }
+
+  function rateCurrentAndNext(quality) {
+    if (!study.currentItem?.term) return;
+    recordSRS(study.currentItem.term.id, quality);
+    loadNextStudyItem();
+    render();
+  }
+
+  function submitTypingAnswer(val) {
+    if (study.answered || !study.currentItem?.term) return;
+    const term = study.currentItem.term;
+    study.lastInput = val;
+    const ok = checkTypedAnswer(val, term);
+    study.answered = true;
+    study.typingWrong = !ok;
+    study.revealed = true;
+    recordSRS(term.id, ok ? 3 : 1);
+    if (state.settings.autoSpeak) speakText(term.en);
+    render();
+  }
+
+  function submitQuizOption(optTermId) {
+    if (study.answered || !study.currentItem?.term) return;
+    const term = study.currentItem.term;
+    const ok = optTermId === term.id;
+    study.answered = true;
+    study.selectedOptionId = optTermId;
+    study.revealed = true;
+    recordSRS(term.id, ok ? 3 : 1);
+    if (state.settings.autoSpeak) speakText(term.en);
+    render();
+  }
+
+  function bindStudyCanvasPanZoom(root) {
+    const vp = root.querySelector('#studyViewport');
+    const stage = root.querySelector('#studyStage');
+    const zoomLabel = root.querySelector('#studyZoomVal');
+    if (!vp || !stage) return;
+
+    const applyTransform = () => {
+      stage.style.transform = `translate(${study.panX}px, ${study.panY}px) scale(${study.zoom})`;
+      if (zoomLabel) zoomLabel.textContent = `${Math.round(study.zoom * 100)}%`;
+    };
+
+    root.querySelector('#studyZoomIn')?.addEventListener('click', () => {
+      study.zoom = Math.min(3.5, +(study.zoom + 0.25).toFixed(2));
+      applyTransform();
+    });
+    root.querySelector('#studyZoomOut')?.addEventListener('click', () => {
+      study.zoom = Math.max(0.5, +(study.zoom - 0.25).toFixed(2));
+      applyTransform();
+    });
+    root.querySelector('#studyZoomReset')?.addEventListener('click', () => {
+      study.zoom = 1; study.panX = 0; study.panY = 0;
+      applyTransform();
+    });
+
+    vp.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.15 : -0.15;
+      study.zoom = Math.min(3.5, Math.max(0.5, +(study.zoom + delta).toFixed(2)));
+      applyTransform();
+    }, { passive: false });
+
+    let panning = false, startX = 0, startY = 0, origX = 0, origY = 0;
+    vp.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('[data-find-mask]')) return;
+      panning = true;
+      startX = e.clientX; startY = e.clientY;
+      origX = study.panX; origY = study.panY;
+      vp.setPointerCapture(e.pointerId);
+    });
+    vp.addEventListener('pointermove', (e) => {
+      if (!panning) return;
+      study.panX = origX + (e.clientX - startX);
+      study.panY = origY + (e.clientY - startY);
+      applyTransform();
+    });
+    vp.addEventListener('pointerup', () => { panning = false; });
+    vp.addEventListener('pointercancel', () => { panning = false; });
+  }
+
+  // =========================================================================
+  // 8. MODE 5: FLASHCARDS & SPELLING DICTATION (WORKS WITHOUT IMAGES)
+  // =========================================================================
+  function renderCardsAndDictation(root) {
+    const scope = state.settings.selectedScope || 'all';
+    if (!study.currentItem) loadNextStudyItem();
+    const term = study.currentItem?.term;
+    if (!term) {
+      root.innerHTML = `<div class="card">Нет доступных терминов в выбранной теме.</div>`;
+      return;
+    }
+
+    const mod = getModuleById(term.module);
+    const p = getProgress(term.id);
+    currentSpeakableTerm = term.en;
+
+    const isFlash = study.cardsSubMode === 'flashcards';
+    const frontIsEn = study.cardsEffectiveDir === 'en-ru';
+
+    root.innerHTML = `
+      <div class="stack">
+        <div class="row-between">
+          <div>
+            <h1 style="margin:0; font-size:21px;">5. Карточки и Диктант (без картинки)</h1>
+            ${study.drillTermIds ? `<div class="pill warning" style="margin-top:4px;">Отработка ошибок (${study.drillTermIds.length} терм.) <button class="btn-ghost btn-sm" id="clearDrillBtn" style="padding:0 4px;">✕</button></div>` : ''}
+          </div>
+          <div class="row">
+            ${buildScopeSelectHTML(scope)}
+            <div class="tabs">
+              <button class="tab-btn ${isFlash ? 'active' : ''}" data-submode="flashcards">🗂️ Карточки EN↔RU</button>
+              <button class="tab-btn ${!isFlash ? 'active' : ''}" data-submode="dictation">✍️ Диктант</button>
+            </div>
+          </div>
+        </div>
+
+        ${isFlash ? `
+          <div class="row-between" style="max-width:620px; margin:0 auto; width:100%;">
+            <div class="tabs">
+              <button class="tab-btn ${study.cardsDir === 'en-ru' ? 'active' : ''}" data-dir="en-ru">EN → RU</button>
+              <button class="tab-btn ${study.cardsDir === 'ru-en' ? 'active' : ''}" data-dir="ru-en">RU → EN</button>
+              <button class="tab-btn ${study.cardsDir === 'mix' ? 'active' : ''}" data-dir="mix">Случайно</button>
+            </div>
+            <div class="row">${renderLevelBars(p.level)} <span class="xs muted">${LEVEL_LABELS[p.level]}</span></div>
+          </div>
+
+          <div class="flashcard-wrap">
+            <div class="flashcard ${study.cardFlipped ? 'flipped' : ''}" id="flashcardEl">
+              <div class="flashcard-face flashcard-front">
+                <span class="pill primary">${escapeHtml(mod?.titleRu || '')}${term.diagramNumber ? ` · №${term.diagramNumber}` : ''}</span>
+                <div class="term-en-big" style="font-size:28px;">${escapeHtml(frontIsEn ? term.en : term.ru)}</div>
+                ${frontIsEn ? `<button class="btn-outline btn-sm" data-speak="${escapeHtml(term.en)}">🔊 Произношение <span class="kbd">R</span></button>` : ''}
+                <div class="xs muted" style="margin-top:8px;">Нажмите на карточку или <span class="kbd">Space</span>, чтобы перевернуть</div>
+              </div>
+              <div class="flashcard-face flashcard-back">
+                <span class="pill success">Ответ</span>
+                <div class="term-en-big">${escapeHtml(term.en)}</div>
+                <div class="term-ru-big">${escapeHtml(term.ru)}</div>
+                <button class="btn-outline btn-sm" data-speak="${escapeHtml(term.en)}">🔊 Озвучить <span class="kbd">R</span></button>
+                ${term.hint ? `<div class="hint-box" style="max-width:480px;">${escapeHtml(term.hint)}</div>` : ''}
+              </div>
+            </div>
+
+            <div style="margin-top:16px;">
+              ${!study.cardFlipped ? `
+                <div class="row-between">
+                  ${term.hint ? `<button class="btn-outline btn-sm" id="toggleHintBtn">💡 ${study.hintOpen ? 'Скрыть подсказку' : 'Подсказка'} <span class="kbd">H</span></button>` : '<span></span>'}
+                  <button class="btn-primary btn-lg" id="flipCardBtn">Перевернуть карточку <span class="kbd">Space</span></button>
+                </div>
+                ${study.hintOpen && term.hint ? `<div class="hint-box">${escapeHtml(term.hint)}</div>` : ''}
+              ` : `
+                <div class="rating-grid">
+                  <button class="btn-danger btn-lg" data-rate="1">Не помню <span class="kbd">1</span></button>
+                  <button class="btn-warning btn-lg" data-rate="2">Трудно <span class="kbd">2</span></button>
+                  <button class="btn-success btn-lg" data-rate="3">Знаю <span class="kbd">3</span></button>
+                </div>
+              `}
+            </div>
+          </div>
+        ` : `
+          <div class="card stack" style="max-width:640px; margin:0 auto; width:100%;">
+            <div class="row-between">
+              <span class="pill primary">${escapeHtml(mod?.titleRu || '')}</span>
+              <div class="tabs">
+                <button class="tab-btn ${study.dictationPrompt === 'ru' ? 'active' : ''}" data-dict-p="ru">Перевод RU</button>
+                <button class="tab-btn ${study.dictationPrompt === 'audio' ? 'active' : ''}" data-dict-p="audio">Только аудио</button>
+                <button class="tab-btn ${study.dictationPrompt === 'both' ? 'active' : ''}" data-dict-p="both">RU + Аудио</button>
+              </div>
+            </div>
+
+            <div class="answer-box" style="text-align:center; padding:22px;">
+              ${study.dictationPrompt !== 'audio'
+                ? `<div style="font-size:22px; font-weight:700;">${escapeHtml(term.ru)}</div>`
+                : `<div class="muted">Прослушайте термин и запишите его на английском</div>`}
+              <div style="margin-top:12px;">
+                <button class="btn-outline" data-speak="${escapeHtml(term.en)}">🔊 Проиграть произношение <span class="kbd">R</span></button>
+              </div>
+            </div>
+
+            ${term.hint && !study.answered ? `
+              <div>
+                <button class="btn-outline btn-sm" id="toggleHintBtn">💡 ${study.hintOpen ? 'Скрыть подсказку' : 'Подсказка'} <span class="kbd">H</span></button>
+                ${study.hintOpen ? `<div class="hint-box">${escapeHtml(term.hint)}</div>` : ''}
+              </div>
+            ` : ''}
+
+            <form id="dictationForm" class="stack" style="gap:10px;">
+              <input type="text" id="dictationInput" placeholder="Напишите английский термин..." autocomplete="off" spellcheck="false" value="${escapeHtml(study.answered ? study.lastInput : '')}" ${study.answered && !study.typingWrong ? 'disabled' : ''} />
+              ${!study.answered ? `
+                <div class="row">
+                  <button type="submit" class="btn-primary btn-lg" style="flex:1;">Проверить <span class="kbd">Enter</span></button>
+                  <button type="button" class="btn-outline" id="dictGiveUpBtn">Показать ответ</button>
+                </div>
+              ` : ''}
+            </form>
+
+            ${study.answered && !study.typingWrong ? `
+              <div class="answer-box" style="border-color:var(--success); background:var(--success-soft);">
+                <strong style="color:var(--success);">✓ Безошибочно!</strong>
+                <div class="term-en-big" style="margin-top:4px;">${escapeHtml(term.en)}</div>
+                <div class="small muted">${escapeHtml(term.ru)}</div>
+              </div>
+              <button class="btn-primary btn-lg" id="nextStudyBtn">Следующее слово → <span class="kbd">Enter</span></button>
+            ` : ''}
+
+            ${study.answered && study.typingWrong ? `
+              <div class="answer-box" style="border-color:var(--danger);">
+                <div class="row-between" style="margin-bottom:6px;">
+                  <strong style="color:var(--danger);">✗ Ошибка в написании</strong>
+                  <button class="btn-outline btn-sm" data-speak="${escapeHtml(term.en)}">🔊</button>
+                </div>
+                <div style="font-weight:700; font-size:17px;">${escapeHtml(term.en)} — <span class="muted" style="font-weight:400;">${escapeHtml(term.ru)}</span></div>
+                <div style="margin-top:8px;">${buildCharDiffHTML(study.lastInput, term)}</div>
+              </div>
+              <div class="row">
+                <button class="btn-warning" id="retryReinforceBtn" style="flex:1;">✍️ Ввести повторно для закрепления</button>
+                <button class="btn-outline" id="nextStudyBtn">Дальше →</button>
+              </div>
+            ` : ''}
+          </div>
+        `}
+      </div>
+    `;
+
+    bindScopeSelect(root);
+    bindSpeakButtons(root);
+
+    root.querySelector('#clearDrillBtn')?.addEventListener('click', () => {
+      study.drillTermIds = null;
+      loadNextStudyItem();
+      render();
+    });
+    root.querySelectorAll('[data-submode]').forEach((b) => {
+      b.addEventListener('click', () => {
+        study.cardsSubMode = b.dataset.submode;
+        loadNextStudyItem();
+        render();
+      });
+    });
+    root.querySelectorAll('[data-dir]').forEach((b) => {
+      b.addEventListener('click', () => {
+        study.cardsDir = b.dataset.dir;
+        loadNextStudyItem();
+        render();
+      });
+    });
+    root.querySelectorAll('[data-dict-p]').forEach((b) => {
+      b.addEventListener('click', () => {
+        study.dictationPrompt = b.dataset.dictP;
+        render();
+        if (study.dictationPrompt !== 'ru') speakText(term.en);
+      });
+    });
+    root.querySelector('#toggleHintBtn')?.addEventListener('click', () => {
+      study.hintOpen = !study.hintOpen;
+      render();
+    });
+
+    const flipHandler = () => {
+      study.cardFlipped = !study.cardFlipped;
+      if (study.cardFlipped && state.settings.autoSpeak) speakText(term.en);
+      render();
+    };
+    root.querySelector('#flashcardEl')?.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      flipHandler();
+    });
+    root.querySelector('#flipCardBtn')?.addEventListener('click', flipHandler);
+
+    root.querySelectorAll('[data-rate]').forEach((btn) => {
+      btn.addEventListener('click', () => rateCurrentAndNext(Number(btn.dataset.rate)));
+    });
+
+    const dInput = root.querySelector('#dictationInput');
+    if (dInput && !study.answered) setTimeout(() => dInput.focus(), 30);
+    root.querySelector('#dictationForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      submitTypingAnswer(dInput.value);
+    });
+    root.querySelector('#dictGiveUpBtn')?.addEventListener('click', () => submitTypingAnswer(''));
+    root.querySelector('#retryReinforceBtn')?.addEventListener('click', () => {
+      study.answered = false;
+      study.typingWrong = false;
+      study.lastInput = '';
+      render();
+    });
+    root.querySelector('#nextStudyBtn')?.addEventListener('click', () => {
+      loadNextStudyItem();
+      render();
+    });
+  }
+
+  // =========================================================================
+  // 9. MODE 6: EXAM + MISTAKE DRILL
+  // =========================================================================
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function startExam() {
+    const ex = study.exam;
+    const pool = shuffle(getScopeTerms(ex.scope));
+    if (!pool.length) {
+      showToast('В выбранном модуле нет терминов.');
+      return;
+    }
+
+    ex.queue = pool.map((term) => {
+      const modMasks = imageObjectUrls[term.module]
+        ? getModuleMasks(term.module).filter((m) => m.type === 'term' && m.termId === term.id)
+        : [];
+      const pickedMask = modMasks.length ? modMasks[Math.floor(Math.random() * modMasks.length)] : null;
+      const useDiagram = ex.format === 'mixed' && Boolean(pickedMask);
+      return {
+        term,
+        mask: pickedMask,
+        useDiagram,
+        qType: ex.format === 'quiz' ? 'quiz' : 'typing',
+        options: ex.format === 'quiz' ? generateQuizOptions(term) : []
+      };
+    });
+    ex.index = 0;
+    ex.results = [];
+    ex.active = true;
+    ex.finished = false;
+    ex.startTime = Date.now();
+    ex.elapsedSec = 0;
+    if (ex.timerId) clearInterval(ex.timerId);
+    ex.timerId = setInterval(() => {
+      ex.elapsedSec = Math.floor((Date.now() - ex.startTime) / 1000);
+      const tEl = document.getElementById('examTimerDisplay');
+      if (tEl) tEl.textContent = formatTime(ex.elapsedSec);
+    }, 1000);
+    render();
+  }
+
+  function submitExamStep(userAnswer, isCorrect) {
+    const ex = study.exam;
+    const item = ex.queue[ex.index];
+    ex.results.push({
+      term: item.term,
+      userAnswer,
+      correct: isCorrect
+    });
+    recordSRS(item.term.id, isCorrect ? 3 : 1);
+    ex.index += 1;
+    if (ex.index >= ex.queue.length) {
+      ex.active = false;
+      ex.finished = true;
+      if (ex.timerId) {
+        clearInterval(ex.timerId);
+        ex.timerId = null;
+      }
+    }
+    render();
+  }
+
+  function renderExamView(root) {
+    const ex = study.exam;
+
+    if (!ex.active && !ex.finished) {
+      const count = getScopeTerms(ex.scope).length;
+      root.innerHTML = `
+        <div class="card stack" style="max-width:640px; margin:12px auto;">
+          <h1 style="margin:0; font-size:22px;">6. Контрольный экзамен</h1>
+          <p class="muted small" style="margin:0;">
+            Проверьте знания всех терминов без подсказок на время. После завершения вы получите процент правильных ответов, разбор ошибок и кнопку для отработки проваленных терминов.
+          </p>
+
+          <div class="stack" style="gap:12px; margin-top:6px;">
+            <div>
+              <label class="small" style="font-weight:600; display:block; margin-bottom:5px;">Объём экзамена</label>
+              <select id="examScopeSelect">
+                <option value="all" ${ex.scope === 'all' ? 'selected' : ''}>Все модули (${state.terms.length} терминов)</option>
+                ${state.modules.map((m) => `
+                  <option value="${escapeHtml(m.id)}" ${ex.scope === m.id ? 'selected' : ''}>
+                    ${escapeHtml(m.titleRu)} (${getModuleTerms(m.id).length} терм.)
+                  </option>
+                `).join('')}
+              </select>
+            </div>
+
+            <div>
+              <label class="small" style="font-weight:600; display:block; margin-bottom:5px;">Формат вопросов</label>
+              <select id="examFormatSelect">
+                <option value="typing" ${ex.format === 'typing' ? 'selected' : ''}>Письменный ввод EN по русскому переводу (строгая проверка)</option>
+                <option value="quiz" ${ex.format === 'quiz' ? 'selected' : ''}>Выбор из 4 вариантов (RU → EN)</option>
+                <option value="mixed" ${ex.format === 'mixed' ? 'selected' : ''}>Смешанный: ввод по схемам (где есть маски) + ввод по переводу</option>
+              </select>
+            </div>
+          </div>
+
+          <button class="btn-primary btn-lg" id="startExamBtn" style="margin-top:8px;">
+            🚀 Начать экзамен (${count} терминов)
+          </button>
+        </div>
+      `;
+
+      root.querySelector('#examScopeSelect').addEventListener('change', (e) => {
+        ex.scope = e.target.value;
+        render();
+      });
+      root.querySelector('#examFormatSelect').addEventListener('change', (e) => {
+        ex.format = e.target.value;
+      });
+      root.querySelector('#startExamBtn').addEventListener('click', startExam);
+      return;
+    }
+
+    if (ex.finished) {
+      const total = ex.results.length;
+      const correctCount = ex.results.filter((r) => r.correct).length;
+      const pct = total ? Math.round((correctCount / total) * 100) : 0;
+      const mistakes = ex.results.filter((r) => !r.correct);
+
+      root.innerHTML = `
+        <div class="stack" style="max-width:860px; margin:0 auto;">
+          <div class="card">
+            <div class="row-between">
+              <div>
+                <h1 style="margin:0; font-size:24px;">Результаты экзамена</h1>
+                <div class="muted small">Затрачено времени: <strong>${formatTime(ex.elapsedSec)}</strong></div>
+              </div>
+              <div class="kpi-value" style="color:${pct >= 80 ? 'var(--success)' : pct >= 55 ? 'var(--warning)' : 'var(--danger)'};">${pct}%</div>
+            </div>
+            <div class="progress-track" style="margin:14px 0;"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <div class="row-between">
+              <div class="row">
+                <span class="pill success">Верно: ${correctCount}</span>
+                <span class="pill danger">Ошибок: ${mistakes.length}</span>
+                <span class="pill">Всего: ${total}</span>
+              </div>
+              <div class="row">
+                ${mistakes.length ? `
+                  <button class="btn-warning btn-lg" id="drillMistakesBtn">🎯 Отработать только ошибки (${mistakes.length})</button>
+                ` : `<span class="pill success">Идеальный результат!</span>`}
+                <button class="btn-outline" id="restartExamBtn">Пройти ещё раз</button>
+              </div>
+            </div>
+          </div>
+
+          ${mistakes.length ? `
+            <div class="card">
+              <h2 class="card-title" style="margin-bottom:12px;">Список ошибок (${mistakes.length})</h2>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Правильный термин (EN)</th>
+                      <th>Перевод (RU)</th>
+                      <th>Ваш ответ</th>
+                      <th>Озвучка</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${mistakes.map((m) => `
+                      <tr>
+                        <td><strong>${escapeHtml(m.term.en)}</strong></td>
+                        <td>${escapeHtml(m.term.ru)}</td>
+                        <td style="color:var(--danger);">${escapeHtml(m.userAnswer || '(пропуск)')}</td>
+                        <td><button class="btn-outline btn-sm" data-speak="${escapeHtml(m.term.en)}">🔊</button></td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      bindSpeakButtons(root);
+      root.querySelector('#restartExamBtn')?.addEventListener('click', () => {
+        ex.finished = false;
+        render();
+      });
+      root.querySelector('#drillMistakesBtn')?.addEventListener('click', () => {
+        const failedIds = mistakes.map((m) => m.term.id);
+        study.cardsSubMode = 'dictation';
+        navigate('study-cards', { drillTermIds: failedIds });
+      });
+      return;
+    }
+
+    // Active Exam Question
+    const item = ex.queue[ex.index];
+    const pct = Math.round((ex.index / ex.queue.length) * 100);
+    const mod = getModuleById(item.term.module);
+
+    let diagramHtml = '';
+    if (item.useDiagram && item.mask && imageObjectUrls[item.term.module]) {
+      const masks = getModuleMasks(item.term.module);
+      diagramHtml = `
+        <div class="canvas-viewport" style="height:360px; margin-bottom:14px;">
+          <div class="canvas-stage">
+            <img src="${imageObjectUrls[item.term.module]}" alt="Diagram" style="max-height:340px;" />
+            <div class="masks-layer">
+              ${masks.map((m) => {
+                const st = `left:${m.x}%; top:${m.y}%; width:${m.w}%; height:${m.h}%;`;
+                if (m.type === 'curtain') return `<div class="mask-box study-curtain" style="${st}"></div>`;
+                const cls = m.id === item.mask.id ? 'mask-box study-target' : 'mask-box study-closed';
+                return `<div class="${cls}" style="${st}"></div>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    root.innerHTML = `
+      <div class="card stack" style="max-width:740px; margin:0 auto;">
+        <div class="row-between">
+          <div class="row">
+            <span class="pill primary">Вопрос ${ex.index + 1} / ${ex.queue.length}</span>
+            <span class="pill">${escapeHtml(mod?.titleRu || '')}</span>
+          </div>
+          <div class="row">
+            <span class="pill warning">⏱ <span id="examTimerDisplay">${formatTime(ex.elapsedSec)}</span></span>
+            <button class="btn-outline btn-sm" id="abortExamBtn">Завершить</button>
+          </div>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+
+        ${diagramHtml}
+
+        ${!item.useDiagram ? `
+          <div class="answer-box" style="text-align:center; padding:22px;">
+            <div class="xs muted" style="margin-bottom:6px;">Напишите или выберите английский эквивалент:</div>
+            <div style="font-size:23px; font-weight:700;">${escapeHtml(item.term.ru)}</div>
+          </div>
+        ` : `<div class="small muted" style="text-align:center;">Введите английское название для подсвеченной маски на схеме:</div>`}
+
+        ${item.qType === 'typing' ? `
+          <form id="examTypingForm" class="stack" style="gap:10px;">
+            <input type="text" id="examInput" placeholder="Введите термин на английском..." autocomplete="off" spellcheck="false" />
+            <div class="row">
+              <button type="submit" class="btn-primary btn-lg" style="flex:1;">Ответить и дальше → <span class="kbd">Enter</span></button>
+              <button type="button" class="btn-outline" id="examSkipBtn">Пропустить</button>
+            </div>
+          </form>
+        ` : `
+          <div class="quiz-options">
+            ${item.options.map((opt, idx) => `
+              <button class="quiz-option" data-exam-opt="${opt.id}">
+                <span class="kbd">${idx + 1}</span>
+                <span>${escapeHtml(opt.en)}</span>
+              </button>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    `;
+
+    const exInput = root.querySelector('#examInput');
+    if (exInput) setTimeout(() => exInput.focus(), 20);
+
+    root.querySelector('#examTypingForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = exInput.value;
+      submitExamStep(val, checkTypedAnswer(val, item.term));
+    });
+    root.querySelector('#examSkipBtn')?.addEventListener('click', () => {
+      submitExamStep('', false);
+    });
+    root.querySelectorAll('[data-exam-opt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const chosen = getTermById(btn.dataset.examOpt);
+        submitExamStep(chosen?.en || '', btn.dataset.examOpt === item.term.id);
+      });
+    });
+    root.querySelector('#abortExamBtn')?.addEventListener('click', () => {
+      if (ex.timerId) { clearInterval(ex.timerId); ex.timerId = null; }
+      ex.active = false;
+      ex.finished = ex.results.length > 0;
+      render();
+    });
+  }
+
+  // =========================================================================
+  // 10. VIEW: MASK EDITOR (CALIBRATION MODE)
+  // =========================================================================
+  function renderEditor(root) {
+    if (!getModuleById(editor.moduleId)) {
+      editor.moduleId = state.modules[0]?.id || '';
+    }
+    const mod = getModuleById(editor.moduleId);
+    const terms = getModuleTerms(editor.moduleId);
+    const masks = getModuleMasks(editor.moduleId);
+    const hasImg = Boolean(imageObjectUrls[editor.moduleId]);
+    const selectedMask = masks.find((m) => m.id === editor.selectedMaskId) || null;
+
+    // Count masks per term
+    const countByTerm = {};
+    masks.forEach((m) => {
+      if (m.type === 'term' && m.termId) countByTerm[m.termId] = (countByTerm[m.termId] || 0) + 1;
+    });
+
+    // Auto-arm first unmasked term if none armed
+    if (!editor.armedTermId || !terms.some((t) => t.id === editor.armedTermId)) {
+      const firstUnmapped = terms.find((t) => !countByTerm[t.id]);
+      editor.armedTermId = firstUnmapped ? firstUnmapped.id : (terms[0]?.id || null);
+    }
+
+    root.innerHTML = `
+      <div class="stack">
+        <div class="row-between">
+          <div>
+            <h1 style="margin:0; font-size:21px;">Редактор масок (Calibration Mode)</h1>
+            <div class="small muted">Загрузите схему, закройте лишний текст «Глухой шторкой» и обведите подписи масками. Координаты сохраняются в %.</div>
+          </div>
+          <div class="row">
+            <select id="editorModuleSelect" style="width:auto; min-width:230px;">
+              ${state.modules.map((m) => `
+                <option value="${escapeHtml(m.id)}" ${m.id === editor.moduleId ? 'selected' : ''}>
+                  ${escapeHtml(m.titleRu)} (${imageObjectUrls[m.id] ? 'схема ✓' : 'нет схемы'})
+                </option>
+              `).join('')}
+            </select>
+            ${hasImg ? `<button class="btn-primary btn-sm" id="editorTestNowBtn">▶ Тренировать эту схему</button>` : ''}
+          </div>
+        </div>
+
+        ${!hasImg ? `
+          <div class="card">
+            <div class="dropzone" id="imageDropzone">
+              <div style="font-size:40px; margin-bottom:8px;">📤</div>
+              <h3 style="margin:0 0 6px;">Загрузите изображение для «${escapeHtml(mod?.titleRu || '')}»</h3>
+              <p class="muted small" style="margin:0 0 14px;">Перетащите JPG / PNG / WebP сюда или выберите файл. Изображение сохранится локально в IndexedDB.</p>
+              <button class="btn-primary" type="button" id="pickFileBtn">Выбрать файл с устройства</button>
+              <input type="file" id="imageFileInput" accept="image/png,image/jpeg,image/webp,image/*" class="hidden" />
+            </div>
+          </div>
+        ` : `
+          <div class="editor-layout">
+            <div>
+              <div class="canvas-toolbar">
+                <div class="row" style="gap:6px;">
+                  <button class="btn-sm ${editor.tool === 'term' ? 'btn-primary' : 'btn-outline'}" data-tool="term" title="Рисовать маску термина">🟦 Маска термина</button>
+                  <button class="btn-sm ${editor.tool === 'curtain' ? 'btn-primary' : 'btn-outline'}" data-tool="curtain" title="Закрыть подсказки/список слов">⬛ Глухая шторка</button>
+                  <button class="btn-sm ${editor.tool === 'pan' ? 'btn-primary' : 'btn-outline'}" data-tool="pan" title="Двигать холст">✋ Рука</button>
+                </div>
+                <div class="row" style="gap:6px;">
+                  <label class="xs muted" title="Прозрачность масок в редакторе, чтобы видеть текст под ними">
+                    Видимость:
+                    <input type="range" id="opacityRange" min="0.25" max="1" step="0.05" value="${editor.maskOpacity}" style="width:74px; vertical-align:middle;" />
+                  </label>
+                  <button class="btn-outline btn-sm" id="edZoomOut">−</button>
+                  <span class="xs muted" id="edZoomVal">${Math.round(editor.zoom * 100)}%</span>
+                  <button class="btn-outline btn-sm" id="edZoomIn">+</button>
+                  <button class="btn-outline btn-sm" id="edZoomReset">100%</button>
+                </div>
+              </div>
+
+              <div class="canvas-viewport" id="editorViewport" style="cursor:${editor.tool === 'pan' ? 'grab' : 'crosshair'};">
+                <div class="canvas-stage" id="editorStage" style="transform: translate(${editor.panX}px, ${editor.panY}px) scale(${editor.zoom}); --editor-mask-opacity:${editor.maskOpacity};">
+                  <img id="editorImg" src="${imageObjectUrls[editor.moduleId]}" alt="Diagram" draggable="false" />
+                  <div class="masks-layer" id="editorMasksLayer">
+                    ${masks.map((m) => {
+                      const isSel = m.id === editor.selectedMaskId;
+                      const termObj = m.type === 'term' ? getTermById(m.termId) : null;
+                      const cls = m.type === 'curtain'
+                        ? `mask-box editor-curtain ${isSel ? 'selected' : ''}`
+                        : `mask-box editor-term ${!termObj ? 'unassigned' : ''} ${isSel ? 'selected' : ''}`;
+                      const label = m.type === 'curtain'
+                        ? '⬛ Шторка'
+                        : (termObj ? `${termObj.diagramNumber ? '#' + termObj.diagramNumber + ' ' : ''}${termObj.en}` : '⚠️ Не привязано');
+                      return `
+                        <div class="${cls}" data-mask-id="${m.id}" style="left:${m.x}%; top:${m.y}%; width:${m.w}%; height:${m.h}%;">
+                          <span class="mask-label-tag">${escapeHtml(label)}</span>
+                          ${isSel ? `
+                            <span class="resize-handle nw" data-handle="nw"></span>
+                            <span class="resize-handle ne" data-handle="ne"></span>
+                            <span class="resize-handle sw" data-handle="sw"></span>
+                            <span class="resize-handle se" data-handle="se"></span>
+                          ` : ''}
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <div class="row-between" style="margin-top:10px;">
+                <div class="xs muted">
+                  Совет: выберите термин справа, затем просто протяните прямоугольник поверх подписи — он привяжется автоматически.
+                </div>
+                <div class="row">
+                  <input type="file" id="replaceFileInput" accept="image/*" class="hidden" />
+                  <button class="btn-outline btn-sm" id="replaceImgBtn">🔄 Заменить картинку</button>
+                  <button class="btn-outline btn-sm" id="deleteImgBtn" style="color:var(--danger);">🗑 Удалить картинку</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Inspector -->
+            <div class="stack">
+              <div class="card stack" style="gap:10px;">
+                <div class="row-between">
+                  <strong>Свойства маски</strong>
+                  ${selectedMask ? `<button class="btn-danger btn-sm" id="deleteMaskBtn">Удалить</button>` : ''}
+                </div>
+
+                ${selectedMask ? `
+                  <div>
+                    <label class="xs muted">Тип маски</label>
+                    <select id="maskTypeSelect" style="margin-top:4px;">
+                      <option value="term" ${selectedMask.type === 'term' ? 'selected' : ''}>🟦 Маска термина (участвует в квизе)</option>
+                      <option value="curtain" ${selectedMask.type === 'curtain' ? 'selected' : ''}>⬛ Глухая шторка (скрыть подсказки/текст)</option>
+                    </select>
+                  </div>
+                  ${selectedMask.type === 'term' ? `
+                    <div>
+                      <label class="xs muted">Привязанный термин</label>
+                      <select id="maskTermSelect" style="margin-top:4px;">
+                        <option value="">— Выберите термин —</option>
+                        ${terms.map((t) => `
+                          <option value="${t.id}" ${selectedMask.termId === t.id ? 'selected' : ''}>
+                            ${t.diagramNumber ? `№${t.diagramNumber} ` : ''}${escapeHtml(t.en)} — ${escapeHtml(t.ru)}
+                          </option>
+                        `).join('')}
+                      </select>
+                    </div>
+                  ` : `
+                    <div class="xs muted">Глухая шторка остаётся непрозрачной во всех визуальных режимах и не участвует в вопросах.</div>
+                  `}
+                  <div class="xs muted">
+                    Координаты: X ${selectedMask.x.toFixed(1)}% · Y ${selectedMask.y.toFixed(1)}% · W ${selectedMask.w.toFixed(1)}% · H ${selectedMask.h.toFixed(1)}%
+                  </div>
+                ` : `
+                  <div class="small muted">Кликните по маске на изображении, чтобы изменить привязку, размер или удалить её.</div>
+                `}
+              </div>
+
+              <div class="card stack" style="gap:8px;">
+                <div class="row-between">
+                  <strong>Быстрая привязка (${Object.keys(countByTerm).length}/${terms.length})</strong>
+                  ${masks.length ? `<button class="btn-ghost btn-sm" id="clearAllMasksBtn" style="color:var(--danger);">Очистить все</button>` : ''}
+                </div>
+                <div class="xs muted">Кликните термин, чтобы привязать к следующей нарисованной маске (можно рисовать несколько масок на один термин):</div>
+                <div class="term-check-list">
+                  ${terms.map((t) => {
+                    const cnt = countByTerm[t.id] || 0;
+                    const armed = editor.armedTermId === t.id && editor.tool === 'term';
+                    return `
+                      <div class="term-check-item ${armed ? 'armed' : ''}" data-arm-term="${t.id}">
+                        <div style="min-width:0;">
+                          <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                            ${t.diagramNumber ? `<strong>№${t.diagramNumber}</strong> ` : ''}${escapeHtml(t.en)}
+                          </div>
+                          <div class="xs muted" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(t.ru)}</div>
+                        </div>
+                        <span class="pill ${cnt > 0 ? 'success' : ''}">${cnt > 0 ? `✓ ×${cnt}` : '0'}</span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `}
+      </div>
+    `;
+
+    root.querySelector('#editorModuleSelect').addEventListener('change', (e) => {
+      editor.moduleId = e.target.value;
+      editor.selectedMaskId = null;
+      editor.armedTermId = null;
+      editor.zoom = 1; editor.panX = 0; editor.panY = 0;
+      render();
+    });
+
+    root.querySelector('#editorTestNowBtn')?.addEventListener('click', () => {
+      navigate('study-recall', { moduleId: editor.moduleId });
+    });
+
+    // File upload handling (dropzone or replace)
+    const handleFileUpload = async (file) => {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Пожалуйста, выберите изображение (JPG, PNG, WebP).');
+        return;
+      }
+      try {
+        await idbSaveImage(editor.moduleId, file, file.name);
+        editor.zoom = 1; editor.panX = 0; editor.panY = 0;
+        showToast('Изображение сохранено в IndexedDB!');
+        render();
+      } catch (err) {
+        showToast('Ошибка сохранения изображения: ' + err.message);
+      }
+    };
+
+    const dropzone = root.querySelector('#imageDropzone');
+    const fileInput = root.querySelector('#imageFileInput');
+    if (dropzone && fileInput) {
+      root.querySelector('#pickFileBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        fileInput.click();
+      });
+      dropzone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => handleFileUpload(e.target.files[0]));
+      dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        handleFileUpload(e.dataTransfer.files[0]);
+      });
+    }
+
+    const replaceInput = root.querySelector('#replaceFileInput');
+    root.querySelector('#replaceImgBtn')?.addEventListener('click', () => replaceInput.click());
+    replaceInput?.addEventListener('change', (e) => handleFileUpload(e.target.files[0]));
+
+    root.querySelector('#deleteImgBtn')?.addEventListener('click', async () => {
+      if (!confirm('Удалить изображение для этой темы? Маски останутся в настройках на случай повторной загрузки.')) return;
+      await idbDeleteImage(editor.moduleId);
+      showToast('Изображение удалено.');
+      render();
+    });
+
+    if (!hasImg) return;
+
+    // Toolbar buttons
+    root.querySelectorAll('[data-tool]').forEach((b) => {
+      b.addEventListener('click', () => {
+        editor.tool = b.dataset.tool;
+        render();
+      });
+    });
+
+    root.querySelector('#opacityRange')?.addEventListener('input', (e) => {
+      editor.maskOpacity = Number(e.target.value);
+      const st = root.querySelector('#editorStage');
+      if (st) st.style.setProperty('--editor-mask-opacity', editor.maskOpacity);
+    });
+
+    // Inspector bindings
+    root.querySelector('#deleteMaskBtn')?.addEventListener('click', () => {
+      state.masks[editor.moduleId] = masks.filter((m) => m.id !== editor.selectedMaskId);
+      editor.selectedMaskId = null;
+      saveState();
+      render();
+    });
+    root.querySelector('#maskTypeSelect')?.addEventListener('change', (e) => {
+      if (!selectedMask) return;
+      selectedMask.type = e.target.value;
+      if (selectedMask.type === 'curtain') selectedMask.termId = null;
+      else if (!selectedMask.termId) selectedMask.termId = editor.armedTermId || terms[0]?.id || null;
+      saveState();
+      render();
+    });
+    root.querySelector('#maskTermSelect')?.addEventListener('change', (e) => {
+      if (!selectedMask) return;
+      selectedMask.termId = e.target.value || null;
+      saveState();
+      render();
+    });
+    root.querySelector('#clearAllMasksBtn')?.addEventListener('click', () => {
+      if (!confirm('Удалить все маски для этой схемы?')) return;
+      state.masks[editor.moduleId] = [];
+      editor.selectedMaskId = null;
+      saveState();
+      render();
+    });
+
+    root.querySelectorAll('[data-arm-term]').forEach((el) => {
+      el.addEventListener('click', () => {
+        editor.armedTermId = el.dataset.armTerm;
+        editor.tool = 'term';
+        // If a term mask is currently selected and unassigned, offer quick bind? Better: just arm for drawing or re-select.
+        render();
+      });
+    });
+
+    bindEditorPointerCanvas(root);
+  }
+
+  function bindEditorPointerCanvas(root) {
+    const vp = root.querySelector('#editorViewport');
+    const stage = root.querySelector('#editorStage');
+    const imgEl = root.querySelector('#editorImg');
+    const layer = root.querySelector('#editorMasksLayer');
+    const zoomLabel = root.querySelector('#edZoomVal');
+    if (!vp || !stage || !imgEl || !layer) return;
+
+    const applyTransform = () => {
+      stage.style.transform = `translate(${editor.panX}px, ${editor.panY}px) scale(${editor.zoom})`;
+      if (zoomLabel) zoomLabel.textContent = `${Math.round(editor.zoom * 100)}%`;
+    };
+
+    root.querySelector('#edZoomIn')?.addEventListener('click', () => {
+      editor.zoom = Math.min(4, +(editor.zoom + 0.25).toFixed(2));
+      applyTransform();
+    });
+    root.querySelector('#edZoomOut')?.addEventListener('click', () => {
+      editor.zoom = Math.max(0.5, +(editor.zoom - 0.25).toFixed(2));
+      applyTransform();
+    });
+    root.querySelector('#edZoomReset')?.addEventListener('click', () => {
+      editor.zoom = 1; editor.panX = 0; editor.panY = 0;
+      applyTransform();
+    });
+
+    vp.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.15 : -0.15;
+      editor.zoom = Math.min(4, Math.max(0.5, +(editor.zoom + delta).toFixed(2)));
+      applyTransform();
+    }, { passive: false });
+
+    const clientToPct = (clientX, clientY) => {
+      const rect = imgEl.getBoundingClientRect();
+      const x = ((clientX - rect.left) / rect.width) * 100;
+      const y = ((clientY - rect.top) / rect.height) * 100;
+      return {
+        x: Math.max(0, Math.min(100, x)),
+        y: Math.max(0, Math.min(100, y))
+      };
+    };
+
+    let interaction = null;
+    // interaction types: 'pan' | 'draw' | 'move' | 'resize'
+
+    vp.addEventListener('pointerdown', (e) => {
+      if (e.button === 1 || editor.tool === 'pan') {
+        interaction = {
+          kind: 'pan',
+          startX: e.clientX,
+          startY: e.clientY,
+          origX: editor.panX,
+          origY: editor.panY
+        };
+        vp.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      const handleEl = e.target.closest('.resize-handle');
+      const maskEl = e.target.closest('[data-mask-id]');
+
+      if (handleEl && maskEl) {
+        const mId = maskEl.dataset.maskId;
+        const maskObj = getModuleMasks(editor.moduleId).find((m) => m.id === mId);
+        if (!maskObj) return;
+        const pt = clientToPct(e.clientX, e.clientY);
+        interaction = {
+          kind: 'resize',
+          handle: handleEl.dataset.handle,
+          maskObj,
+          maskEl,
+          startPct: pt,
+          orig: { x: maskObj.x, y: maskObj.y, w: maskObj.w, h: maskObj.h }
+        };
+        vp.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      if (maskEl) {
+        const mId = maskEl.dataset.maskId;
+        const maskObj = getModuleMasks(editor.moduleId).find((m) => m.id === mId);
+        if (!maskObj) return;
+        const alreadySelected = editor.selectedMaskId === mId;
+        editor.selectedMaskId = mId;
+        const pt = clientToPct(e.clientX, e.clientY);
+        interaction = {
+          kind: 'move',
+          maskObj,
+          maskEl,
+          startPct: pt,
+          orig: { x: maskObj.x, y: maskObj.y },
+          moved: false,
+          needsReselectRender: !alreadySelected
+        };
+        vp.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      // Otherwise start drawing a new mask if pointer is inside image bounds
+      const rect = imgEl.getBoundingClientRect();
+      if (
+        e.clientX < rect.left || e.clientX > rect.right ||
+        e.clientY < rect.top || e.clientY > rect.bottom
+      ) {
+        if (editor.selectedMaskId) {
+          editor.selectedMaskId = null;
+          render();
+        }
+        return;
+      }
+
+      const startPct = clientToPct(e.clientX, e.clientY);
+      const previewEl = document.createElement('div');
+      previewEl.className = 'mask-box drawing-preview';
+      previewEl.style.left = startPct.x + '%';
+      previewEl.style.top = startPct.y + '%';
+      previewEl.style.width = '0%';
+      previewEl.style.height = '0%';
+      layer.appendChild(previewEl);
+
+      interaction = {
+        kind: 'draw',
+        startPct,
+        curPct: startPct,
+        previewEl
+      };
+      vp.setPointerCapture(e.pointerId);
+    });
+
+    vp.addEventListener('pointermove', (e) => {
+      if (!interaction) return;
+
+      if (interaction.kind === 'pan') {
+        editor.panX = interaction.origX + (e.clientX - interaction.startX);
+        editor.panY = interaction.origY + (e.clientY - interaction.startY);
+        applyTransform();
+        return;
+      }
+
+      const pt = clientToPct(e.clientX, e.clientY);
+
+      if (interaction.kind === 'draw') {
+        interaction.curPct = pt;
+        const x = Math.min(interaction.startPct.x, pt.x);
+        const y = Math.min(interaction.startPct.y, pt.y);
+        const w = Math.abs(pt.x - interaction.startPct.x);
+        const h = Math.abs(pt.y - interaction.startPct.y);
+        interaction.previewEl.style.left = x + '%';
+        interaction.previewEl.style.top = y + '%';
+        interaction.previewEl.style.width = w + '%';
+        interaction.previewEl.style.height = h + '%';
+        return;
+      }
+
+      if (interaction.kind === 'move') {
+        const dx = pt.x - interaction.startPct.x;
+        const dy = pt.y - interaction.startPct.y;
+        if (Math.abs(dx) > 0.25 || Math.abs(dy) > 0.25) interaction.moved = true;
+        const m = interaction.maskObj;
+        m.x = Math.max(0, Math.min(100 - m.w, interaction.orig.x + dx));
+        m.y = Math.max(0, Math.min(100 - m.h, interaction.orig.y + dy));
+        interaction.maskEl.style.left = m.x + '%';
+        interaction.maskEl.style.top = m.y + '%';
+        return;
+      }
+
+      if (interaction.kind === 'resize') {
+        const m = interaction.maskObj;
+        const o = interaction.orig;
+        const hnd = interaction.handle;
+        const minSize = 1.5;
+        let x1 = o.x, y1 = o.y, x2 = o.x + o.w, y2 = o.y + o.h;
+
+        if (hnd.includes('w')) x1 = Math.min(x2 - minSize, Math.max(0, pt.x));
+        if (hnd.includes('e')) x2 = Math.max(x1 + minSize, Math.min(100, pt.x));
+        if (hnd.includes('n')) y1 = Math.min(y2 - minSize, Math.max(0, pt.y));
+        if (hnd.includes('s')) y2 = Math.max(y1 + minSize, Math.min(100, pt.y));
+
+        m.x = x1; m.y = y1; m.w = x2 - x1; m.h = y2 - y1;
+        interaction.maskEl.style.left = m.x + '%';
+        interaction.maskEl.style.top = m.y + '%';
+        interaction.maskEl.style.width = m.w + '%';
+        interaction.maskEl.style.height = m.h + '%';
+      }
+    });
+
+    const endInteraction = () => {
+      if (!interaction) return;
+      const cur = interaction;
+      interaction = null;
+
+      if (cur.kind === 'draw') {
+        cur.previewEl.remove();
+        const x = Math.min(cur.startPct.x, cur.curPct.x);
+        const y = Math.min(cur.startPct.y, cur.curPct.y);
+        const w = Math.abs(cur.curPct.x - cur.startPct.x);
+        const h = Math.abs(cur.curPct.y - cur.startPct.y);
+        if (w >= 1.5 && h >= 1.5) {
+          if (!state.masks[editor.moduleId]) state.masks[editor.moduleId] = [];
+          const isCurtain = editor.tool === 'curtain';
+          const newMask = {
+            id: uid('mask'),
+            type: isCurtain ? 'curtain' : 'term',
+            termId: isCurtain ? null : (editor.armedTermId || null),
+            x: +x.toFixed(2),
+            y: +y.toFixed(2),
+            w: +w.toFixed(2),
+            h: +h.toFixed(2)
+          };
+          state.masks[editor.moduleId].push(newMask);
+          editor.selectedMaskId = newMask.id;
+
+          // Auto-advance armedTermId to next unmapped term for rapid calibration
+          if (!isCurtain) {
+            const mappedSet = new Set(
+              state.masks[editor.moduleId].filter((m) => m.type === 'term' && m.termId).map((m) => m.termId)
+            );
+            const nextUnmapped = getModuleTerms(editor.moduleId).find((t) => !mappedSet.has(t.id));
+            if (nextUnmapped) editor.armedTermId = nextUnmapped.id;
+          }
+          saveState();
+          render();
+        }
+        return;
+      }
+
+      if (cur.kind === 'move' || cur.kind === 'resize') {
+        cur.maskObj.x = +cur.maskObj.x.toFixed(2);
+        cur.maskObj.y = +cur.maskObj.y.toFixed(2);
+        cur.maskObj.w = +cur.maskObj.w.toFixed(2);
+        cur.maskObj.h = +cur.maskObj.h.toFixed(2);
+        saveState();
+        render();
+      }
+    };
+
+    vp.addEventListener('pointerup', endInteraction);
+    vp.addEventListener('pointercancel', endInteraction);
+  }
+
+  // =========================================================================
+  // 11. VIEW: TOPICS & TERMS MANAGER (CRUD)
+  // =========================================================================
+  let termsFilterModule = 'all';
+
+  function renderTermsManager(root) {
+    const filteredTerms = termsFilterModule === 'all'
+      ? state.terms
+      : state.terms.filter((t) => t.module === termsFilterModule);
+
+    root.innerHTML = `
+      <div class="stack">
+        <div class="row-between">
+          <div>
+            <h1 style="margin:0; font-size:21px;">Темы и база терминов (${state.terms.length})</h1>
+            <div class="small muted">Добавляйте новые анатомические модули, редактируйте переводы, синонимы и подсказки.</div>
+          </div>
+          <div class="row">
+            <button class="btn-outline" id="addModuleBtn">+ Новая тема</button>
+            <button class="btn-primary" id="addTermBtn">+ Новый термин</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Модули (${state.modules.length})</h2>
+          </div>
+          <div class="grid-3">
+            ${state.modules.map((m) => {
+              const st = getModuleStats(m.id);
+              return `
+                <div class="card" style="background:var(--surface-2); padding:14px;">
+                  <div class="row-between">
+                    <strong>${escapeHtml(m.titleRu)}</strong>
+                    <span class="pill">${st.total} терм.</span>
+                  </div>
+                  <div class="xs muted" style="margin:3px 0 10px;">${escapeHtml(m.titleEn)}</div>
+                  <div class="row">
+                    <button class="btn-outline btn-sm" data-open-mod-ed="${m.id}">🎨 Схема/Маски</button>
+                    ${!m.isDefault ? `<button class="btn-outline btn-sm" style="color:var(--danger);" data-del-mod="${m.id}">Удалить</button>` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Список терминов</h2>
+            <select id="termsFilterSelect" style="width:auto; min-width:220px;">
+              <option value="all" ${termsFilterModule === 'all' ? 'selected' : ''}>Все модули (${state.terms.length})</option>
+              ${state.modules.map((m) => `
+                <option value="${escapeHtml(m.id)}" ${termsFilterModule === m.id ? 'selected' : ''}>
+                  ${escapeHtml(m.titleRu)} (${getModuleTerms(m.id).length})
+                </option>
+              `).join('')}
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>№</th>
+                  <th>English</th>
+                  <th>Русский перевод</th>
+                  <th>Модуль</th>
+                  <th>Уровень</th>
+                  <th>Действия</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filteredTerms.map((t) => {
+                  const mod = getModuleById(t.module);
+                  const p = getProgress(t.id);
+                  return `
+                    <tr>
+                      <td class="muted xs">${t.diagramNumber ?? '—'}</td>
+                      <td>
+                        <strong>${escapeHtml(t.en)}</strong>
+                        <button class="btn-ghost btn-sm" data-speak="${escapeHtml(t.en)}">🔊</button>
+                        ${t.acceptedAnswers && t.acceptedAnswers.length > 1 ? `<div class="xs muted">Принимается: ${escapeHtml(t.acceptedAnswers.join(', '))}</div>` : ''}
+                      </td>
+                      <td>
+                        <div>${escapeHtml(t.ru)}</div>
+                        ${t.hint ? `<div class="xs muted">${escapeHtml(t.hint)}</div>` : ''}
+                      </td>
+                      <td class="xs">${escapeHtml(mod?.titleRu || t.module)}</td>
+                      <td>${renderLevelBars(p.level)}</td>
+                      <td>
+                        <div class="row" style="gap:4px; flex-wrap:nowrap;">
+                          <button class="btn-outline btn-sm" data-edit-term="${t.id}">✏️</button>
+                          <button class="btn-outline btn-sm" style="color:var(--danger);" data-del-term="${t.id}">🗑</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+
+    bindSpeakButtons(root);
+    root.querySelector('#termsFilterSelect').addEventListener('change', (e) => {
+      termsFilterModule = e.target.value;
+      render();
+    });
+    root.querySelector('#addModuleBtn').addEventListener('click', () => openModuleModal());
+    root.querySelector('#addTermBtn').addEventListener('click', () => openTermModal(null));
+    root.querySelectorAll('[data-open-mod-ed]').forEach((b) => {
+      b.addEventListener('click', () => navigate('editor', { moduleId: b.dataset.openModEd }));
+    });
+    root.querySelectorAll('[data-del-mod]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const mId = b.dataset.delMod;
+        if (!confirm('Удалить этот модуль, все его термины, маски и изображение?')) return;
+        state.modules = state.modules.filter((m) => m.id !== mId);
+        state.terms = state.terms.filter((t) => t.module !== mId);
+        delete state.masks[mId];
+        await idbDeleteImage(mId);
+        if (state.settings.selectedScope === mId) state.settings.selectedScope = 'all';
+        saveState();
+        render();
+        showToast('Модуль удалён.');
+      });
+    });
+    root.querySelectorAll('[data-edit-term]').forEach((b) => {
+      b.addEventListener('click', () => openTermModal(getTermById(b.dataset.editTerm)));
+    });
+    root.querySelectorAll('[data-del-term]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const tId = b.dataset.delTerm;
+        if (!confirm('Удалить этот термин?')) return;
+        state.terms = state.terms.filter((t) => t.id !== tId);
+        Object.keys(state.masks).forEach((mId) => {
+          state.masks[mId] = (state.masks[mId] || []).map((mk) =>
+            mk.termId === tId ? { ...mk, termId: null } : mk
+          );
+        });
+        saveState();
+        render();
+        showToast('Термин удалён.');
+      });
+    });
+  }
+
+  function openModal(html) {
+    const bd = document.getElementById('modalBackdrop');
+    const box = document.getElementById('modalContent');
+    box.innerHTML = html;
+    bd.classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modalBackdrop').classList.remove('open');
+  }
+
+  function openModuleModal() {
+    openModal(`
+      <h2 style="margin:0 0 14px;">Добавить новую тему</h2>
+      <form id="modForm" class="stack" style="gap:10px;">
+        <div>
+          <label class="xs muted">Название на русском *</label>
+          <input type="text" id="modRu" required placeholder="Например: Нервная система" />
+        </div>
+        <div>
+          <label class="xs muted">Название на английском *</label>
+          <input type="text" id="modEn" required placeholder="Например: Nervous System" />
+        </div>
+        <div>
+          <label class="xs muted">Описание</label>
+          <input type="text" id="modDesc" placeholder="Краткое описание схемы" />
+        </div>
+        <div class="row" style="justify-content:flex-end; margin-top:6px;">
+          <button type="button" class="btn-outline" id="cancelModalBtn">Отмена</button>
+          <button type="submit" class="btn-primary">Создать тему</button>
+        </div>
+      </form>
+    `);
+    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+    document.getElementById('modForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const newMod = {
+        id: uid('mod'),
+        titleRu: document.getElementById('modRu').value.trim(),
+        titleEn: document.getElementById('modEn').value.trim(),
+        description: document.getElementById('modDesc').value.trim(),
+        isDefault: false
+      };
+      state.modules.push(newMod);
+      saveState();
+      closeModal();
+      render();
+      showToast('Новая тема добавлена!');
+    });
+  }
+
+  function openTermModal(existingTerm) {
+    const isEdit = Boolean(existingTerm);
+    const defaultMod = existingTerm?.module || (termsFilterModule !== 'all' ? termsFilterModule : state.modules[0]?.id);
+    openModal(`
+      <h2 style="margin:0 0 14px;">${isEdit ? 'Редактировать термин' : 'Добавить термин'}</h2>
+      <form id="termForm" class="stack" style="gap:10px;">
+        <div>
+          <label class="xs muted">Модуль *</label>
+          <select id="tMod">
+            ${state.modules.map((m) => `<option value="${escapeHtml(m.id)}" ${m.id === defaultMod ? 'selected' : ''}>${escapeHtml(m.titleRu)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="xs muted">Английский термин (основное написание) *</label>
+          <input type="text" id="tEn" required value="${escapeHtml(existingTerm?.en || '')}" placeholder="Например: oesophagus" />
+        </div>
+        <div>
+          <label class="xs muted">Допустимые варианты написания (через запятую)</label>
+          <input type="text" id="tAcc" value="${escapeHtml((existingTerm?.acceptedAnswers || []).join(', '))}" placeholder="oesophagus, esophagus" />
+        </div>
+        <div>
+          <label class="xs muted">Русский перевод *</label>
+          <input type="text" id="tRu" required value="${escapeHtml(existingTerm?.ru || '')}" placeholder="Пищевод" />
+        </div>
+        <div>
+          <label class="xs muted">Подсказка функции (1 предложение, скрыта по умолчанию)</label>
+          <textarea id="tHint" rows="2" placeholder="Короткое описание функции органа">${escapeHtml(existingTerm?.hint || '')}</textarea>
+        </div>
+        <div>
+          <label class="xs muted">Номер на схеме (необязательно)</label>
+          <input type="number" id="tNum" value="${existingTerm?.diagramNumber ?? ''}" placeholder="Например: 2" />
+        </div>
+        <div class="row" style="justify-content:flex-end; margin-top:6px;">
+          <button type="button" class="btn-outline" id="cancelModalBtn">Отмена</button>
+          <button type="submit" class="btn-primary">${isEdit ? 'Сохранить' : 'Добавить'}</button>
+        </div>
+      </form>
+    `);
+
+    document.getElementById('cancelModalBtn').addEventListener('click', closeModal);
+    document.getElementById('termForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const en = document.getElementById('tEn').value.trim();
+      const ru = document.getElementById('tRu').value.trim();
+      const accRaw = document.getElementById('tAcc').value;
+      const acceptedAnswers = accRaw
+        .split(',')
+        .map((s) => normalizeAnswer(s))
+        .filter(Boolean);
+      if (!acceptedAnswers.includes(normalizeAnswer(en))) acceptedAnswers.unshift(normalizeAnswer(en));
+      const numVal = document.getElementById('tNum').value.trim();
+      const payload = {
+        id: existingTerm ? existingTerm.id : uid('term'),
+        module: document.getElementById('tMod').value,
+        en,
+        acceptedAnswers,
+        ru,
+        hint: document.getElementById('tHint').value.trim(),
+        diagramNumber: numVal === '' ? null : Number(numVal)
+      };
+
+      if (isEdit) {
+        const idx = state.terms.findIndex((t) => t.id === existingTerm.id);
+        if (idx >= 0) state.terms[idx] = payload;
+      } else {
+        state.terms.push(payload);
+      }
+      saveState();
+      closeModal();
+      render();
+      showToast(isEdit ? 'Термин обновлён.' : 'Термин добавлен.');
+    });
+  }
+
+  // =========================================================================
+  // 12. VIEW: SETTINGS, SPEECH & JSON BACKUP
+  // =========================================================================
+  function renderSettings(root) {
+    root.innerHTML = `
+      <div class="stack" style="max-width:760px;">
+        <h1 style="margin:0; font-size:21px;">Настройки, озвучка и бэкап</h1>
+
+        <div class="card stack">
+          <h2 class="card-title">Озвучка произношения (Web Speech API)</h2>
+          <div class="grid-2">
+            <div>
+              <label class="xs muted">Акцент произношения</label>
+              <select id="setAccent" style="margin-top:4px;">
+                <option value="en-GB" ${state.settings.accent === 'en-GB' ? 'selected' : ''}>🇬🇧 British English (en-GB)</option>
+                <option value="en-US" ${state.settings.accent === 'en-US' ? 'selected' : ''}>🇺🇸 American English (en-US)</option>
+              </select>
+            </div>
+            <div>
+              <label class="xs muted">Скорость речи: <strong id="rateVal">${state.settings.speechRate}×</strong></label>
+              <input type="range" id="setRate" min="0.65" max="1.15" step="0.05" value="${state.settings.speechRate}" style="margin-top:10px; width:100%;" />
+            </div>
+          </div>
+          <label class="row" style="cursor:pointer;">
+            <input type="checkbox" id="setAutoSpeak" ${state.settings.autoSpeak ? 'checked' : ''} style="width:auto;" />
+            <span>Автоматически произносить английский термин при открытии ответа</span>
+          </label>
+          <div class="row">
+            <button class="btn-outline btn-sm" id="testVoiceBtn">🔊 Проверить голос (pharynx, oesophagus, diaphragm)</button>
+          </div>
+        </div>
+
+        <div class="card stack">
+          <h2 class="card-title">Бэкап и перенос данных (JSON)</h2>
+          <p class="small muted" style="margin:0;">
+            Экспортируйте все модули, термины, координаты масок, шторки и прогресс SRS в один JSON-файл для переноса на другое устройство.
+          </p>
+          <label class="row" style="cursor:pointer;">
+            <input type="checkbox" id="includeImagesExport" style="width:auto;" />
+            <span class="small">Также вшить загруженные картинки из IndexedDB в JSON (файл будет больше, но перенесёт всё целиком)</span>
+          </label>
+          <div class="row">
+            <button class="btn-primary" id="exportJsonBtn">⬇️ Экспорт конфигурации и прогресса (JSON)</button>
+            <button class="btn-outline" id="importJsonBtn">⬆️ Импорт JSON</button>
+            <input type="file" id="importJsonInput" accept="application/json,.json" class="hidden" />
+          </div>
+        </div>
+
+        <div class="card stack" style="border-color:var(--danger-soft);">
+          <h2 class="card-title" style="color:var(--danger);">Сброс данных</h2>
+          <div class="row">
+            <button class="btn-outline btn-sm" id="resetProgressBtn">Сбросить только прогресс изучения</button>
+            <button class="btn-danger btn-sm" id="factoryResetBtn">Полный сброс (вернуть 33 базовых термина)</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    root.querySelector('#setAccent').addEventListener('change', (e) => {
+      state.settings.accent = e.target.value;
+      saveState();
+    });
+    root.querySelector('#setRate').addEventListener('input', (e) => {
+      state.settings.speechRate = Number(e.target.value);
+      root.querySelector('#rateVal').textContent = `${state.settings.speechRate}×`;
+      saveState();
+    });
+    root.querySelector('#setAutoSpeak').addEventListener('change', (e) => {
+      state.settings.autoSpeak = e.target.checked;
+      saveState();
+    });
+    root.querySelector('#testVoiceBtn').addEventListener('click', () => {
+      speakText('pharynx, larynx, bronchioles, diaphragm, oesophagus, duodenum, tricuspid valve');
+    });
+
+    // Export JSON
+    root.querySelector('#exportJsonBtn').addEventListener('click', async () => {
+      const includeImgs = root.querySelector('#includeImagesExport').checked;
+      const exportObj = {
+        app: 'AnatRecall',
+        exportedAt: new Date().toISOString(),
+        state
+      };
+
+      if (includeImgs) {
+        try {
+          const rows = await idbGetAllBlobs();
+          exportObj.images = {};
+          for (const row of rows) {
+            if (row.blob) {
+              exportObj.images[row.moduleId] = {
+                name: row.name,
+                type: row.type || row.blob.type,
+                dataUrl: await blobToDataUrl(row.blob)
+              };
+            }
+          }
+        } catch (err) {
+          showToast('Не удалось прочитать изображения: ' + err.message);
+        }
+      }
+
+      const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `anatrecall-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Бэкап экспортирован!');
+    });
+
+    // Import JSON
+    const impInput = root.querySelector('#importJsonInput');
+    root.querySelector('#importJsonBtn').addEventListener('click', () => impInput.click());
+    impInput.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const importedState = parsed.state || parsed;
+        if (!Array.isArray(importedState.modules) || !Array.isArray(importedState.terms)) {
+          throw new Error('Неверный формат файла бэкапа');
+        }
+        state = {
+          ...createDefaultState(),
+          ...importedState,
+          settings: { ...createDefaultState().settings, ...(importedState.settings || {}) }
+        };
+        saveState();
+
+        if (parsed.images && typeof parsed.images === 'object') {
+          for (const [mId, imgObj] of Object.entries(parsed.images)) {
+            if (imgObj && imgObj.dataUrl) {
+              const res = await fetch(imgObj.dataUrl);
+              const blob = await res.blob();
+              await idbSaveImage(mId, blob, imgObj.name || `${mId}.png`);
+            }
+          }
+        }
+        setTheme(state.settings.theme);
+        showToast('Данные успешно импортированы!');
+        render();
+      } catch (err) {
+        showToast('Ошибка импорта: ' + err.message);
+      }
+    });
+
+    root.querySelector('#resetProgressBtn').addEventListener('click', () => {
+      if (!confirm('Обнулить прогресс и статистику ошибок? Маски и схемы останутся.')) return;
+      state.progress = {};
+      saveState();
+      showToast('Прогресс сброшен.');
+      render();
+    });
+
+    root.querySelector('#factoryResetBtn').addEventListener('click', async () => {
+      if (!confirm('Полностью сбросить все термины, маски, прогресс и удалить загруженные изображения?')) return;
+      for (const m of state.modules) {
+        await idbDeleteImage(m.id);
+      }
+      state = createDefaultState();
+      saveState();
+      setTheme(state.settings.theme);
+      showToast('Выполнен полный сброс.');
+      navigate('dashboard');
+    });
+  }
+
+  function blobToDataUrl(blob) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  // =========================================================================
+  // 13. SHARED EVENT BINDERS & KEYBOARD SHORTCUTS
+  // =========================================================================
+  function bindScopeSelect(root) {
+    root.querySelector('#scopeSelect')?.addEventListener('change', (e) => {
+      state.settings.selectedScope = e.target.value;
+      saveState();
+      study.zoom = 1; study.panX = 0; study.panY = 0;
+      loadNextStudyItem();
+      render();
+    });
+  }
+
+  function bindSpeakButtons(root) {
+    root.querySelectorAll('[data-speak]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        speakText(btn.dataset.speak);
+      });
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const tag = (document.activeElement?.tagName || '').toLowerCase();
+    const isTypingField = tag === 'input' || tag === 'textarea' || tag === 'select';
+
+    if (e.key === 'Escape') {
+      closeModal();
+      closeMobileSidebar();
+      return;
+    }
+
+    if (document.getElementById('modalBackdrop').classList.contains('open')) return;
+
+    // Enter to advance when feedback is shown even if focus is elsewhere
+    if (e.key === 'Enter' && !isTypingField) {
+      const nextBtn = document.getElementById('nextStudyBtn');
+      if (nextBtn) {
+        e.preventDefault();
+        nextBtn.click();
+      }
+      return;
+    }
+
+    if (isTypingField) return;
+
+    const key = e.key.toLowerCase();
+
+    if (e.code === 'Space') {
+      if (currentView === 'study-recall' && !study.revealed && study.currentItem) {
+        e.preventDefault();
+        revealRecallAnswer();
+      } else if (currentView === 'study-cards' && study.cardsSubMode === 'flashcards' && study.currentItem) {
+        e.preventDefault();
+        study.cardFlipped = !study.cardFlipped;
+        if (study.cardFlipped && state.settings.autoSpeak) speakText(study.currentItem.term.en);
+        render();
+      }
+    } else if (['1', '2', '3'].includes(key)) {
+      if (
+        (currentView === 'study-recall' && study.revealed) ||
+        (currentView === 'study-cards' && study.cardsSubMode === 'flashcards' && study.cardFlipped)
+      ) {
+        e.preventDefault();
+        rateCurrentAndNext(Number(key));
+      } else if (currentView === 'study-quiz' && !study.answered) {
+        const opt = study.quizOptions[Number(key) - 1];
+        if (opt) { e.preventDefault(); submitQuizOption(opt.id); }
+      } else if (currentView === 'study-exam' && study.exam.active) {
+        const curItem = study.exam.queue[study.exam.index];
+        if (curItem?.qType === 'quiz' && curItem.options[Number(key) - 1]) {
+          e.preventDefault();
+          const opt = curItem.options[Number(key) - 1];
+          submitExamStep(opt.en, opt.id === curItem.term.id);
+        }
+      }
+    } else if (key === '4') {
+      if (currentView === 'study-quiz' && !study.answered && study.quizOptions[3]) {
+        e.preventDefault();
+        submitQuizOption(study.quizOptions[3].id);
+      } else if (currentView === 'study-exam' && study.exam.active) {
+        const curItem = study.exam.queue[study.exam.index];
+        if (curItem?.qType === 'quiz' && curItem.options[3]) {
+          e.preventDefault();
+          const opt = curItem.options[3];
+          submitExamStep(opt.en, opt.id === curItem.term.id);
+        }
+      }
+    } else if (key === 'r' && currentSpeakableTerm) {
+      e.preventDefault();
+      speakText(currentSpeakableTerm);
+    } else if (key === 'h' && currentView.startsWith('study-')) {
+      const hintBtn = document.getElementById('toggleHintBtn');
+      if (hintBtn) {
+        e.preventDefault();
+        hintBtn.click();
+      }
+    } else if (key === 'delete' || key === 'backspace') {
+      if (currentView === 'editor' && editor.selectedMaskId) {
+        e.preventDefault();
+        state.masks[editor.moduleId] = getModuleMasks(editor.moduleId).filter((m) => m.id !== editor.selectedMaskId);
+        editor.selectedMaskId = null;
+        saveState();
+        render();
+      }
+    }
+  });
+
+  // =========================================================================
+  // 14. BOOTSTRAP
+  // =========================================================================
+  async function init() {
+    document.documentElement.setAttribute('data-theme', state.settings.theme || 'light');
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => navigate(btn.dataset.view));
+    });
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      setTheme(state.settings.theme === 'dark' ? 'light' : 'dark');
+    });
+
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('sidebarBackdrop').classList.toggle('open');
+    });
+    document.getElementById('sidebarBackdrop').addEventListener('click', closeMobileSidebar);
+    document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modalBackdrop') closeModal();
+    });
+
+    await idbLoadAllImages();
+    updateHeaderPill();
+    render();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
