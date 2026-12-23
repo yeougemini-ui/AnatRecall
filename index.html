@@ -808,7 +808,7 @@
       </div>
     </div>
     <div class="header-right">
-      <span class="pill primary" id="headerMasteryPill">Выучено: 0 / 33</span>
+      <span class="pill primary" id="headerMasteryPill">Освоено: 0 / 47</span>
       <button class="btn-outline btn-sm" id="themeToggleBtn" title="Светлая / Тёмная тема">🌓 Тема</button>
     </div>
   </header>
@@ -855,8 +855,10 @@
   'use strict';
 
   // =========================================================================
-  // 1. PRELOADED DATABASE (33 TERMS, 3 MODULES)
+  // 1. PRELOADED DATABASE (47 TERMS, 4 MODULES)
   // =========================================================================
+  const APP_STATE_VERSION = 2;
+
   const DEFAULT_MODULES = [
     {
       id: 'respiratory',
@@ -877,6 +879,13 @@
       titleEn: 'The Digestive System',
       titleRu: 'Пищеварительная система',
       description: 'Отделы ЖКТ и пищеварительные железы по номерам 1–12 (12 терминов).',
+      isDefault: true
+    },
+    {
+      id: 'skeleton',
+      titleEn: 'Human Skeleton',
+      titleRu: 'Скелет человека',
+      description: 'Основные кости осевого скелета, плечевого/тазового поясов и конечностей (14 терминов).',
       isDefault: true
     }
   ];
@@ -1183,6 +1192,134 @@
       ru: 'Печень',
       hint: 'Крупнейшая железа организма, вырабатывающая желчь, обезвреживающая токсины и участвующая в обмене веществ.',
       diagramNumber: 12
+    },
+
+    // Module 4: Human Skeleton (14 terms)
+    {
+      id: 'skel_cranium',
+      module: 'skeleton',
+      en: 'Cranium',
+      acceptedAnswers: ['cranium', 'skull'],
+      ru: 'Череп (мозговой череп)',
+      hint: 'Костная коробка, защищающая головной мозг и органы чувств.',
+      diagramNumber: null
+    },
+    {
+      id: 'skel_vertebra',
+      module: 'skeleton',
+      en: 'Vertebra',
+      acceptedAnswers: ['vertebra', 'vertebrae'],
+      ru: 'Позвонок',
+      hint: 'Костный сегмент позвоночного столба, защищающий спинной мозг и поддерживающий ось тела.',
+      diagramNumber: null
+    },
+    {
+      id: 'skel_scapula',
+      module: 'skeleton',
+      en: 'Scapula',
+      acceptedAnswers: ['scapula', 'shoulder blade'],
+      ru: 'Лопатка',
+      hint: 'Плоская треугольная кость плечевого пояса, соединяющая плечевую кость с ключицей.',
+      diagramNumber: null
+    },
+    {
+      id: 'skel_ribs',
+      module: 'skeleton',
+      en: 'Ribs',
+      acceptedAnswers: ['ribs', 'rib'],
+      ru: 'Рёбра',
+      hint: 'Изогнутые кости, образующие грудную клетку и защищающие сердце и лёгкие.',
+      diagramNumber: null
+    },
+    {
+      id: 'skel_sternum',
+      module: 'skeleton',
+      en: 'Sternum',
+      acceptedAnswers: ['sternum', 'breastbone'],
+      ru: 'Грудина',
+      hint: 'Плоская кость в центре передней стенки грудной клетки, к которой крепятся рёбра.',
+      diagramNumber: null
+    },
+    {
+      id: 'skel_humerus',
+      module: 'skeleton',
+      en: 'Humerus',
+      acceptedAnswers: ['humerus'],
+      ru: 'Плечевая кость',
+      hint: 'Длинная трубчатая кость верхней конечности от плечевого до локтевого сустава.',
+      diagramNumber: null
+    },
+    {
+      id: 'skel_radius',
+      module: 'skeleton',
+      en: 'Radius',
+      acceptedAnswers: ['radius'],
+      ru: 'Лучевая кость',
+      hint: 'Наружная (со стороны большого пальца) кость предплечья, обеспечивающая вращение кисти.',
+      diagramNumber: null
+    },
+    {
+      id: 'skel_ulna',
+      module: 'skeleton',
+      en: 'Ulna',
+      acceptedAnswers: ['ulna'],
+      ru: 'Локтевая кость',
+      hint: 'Внутренняя (со стороны мизинца) кость предплечья, образующая основу локтевого сустава.',
+      diagramNumber: null
+    },
+    {
+      id: 'skel_pelvis',
+      module: 'skeleton',
+      en: 'Pelvis',
+      acceptedAnswers: ['pelvis', 'pelvic girdle'],
+      ru: 'Таз (тазовая кость)',
+      hint: 'Костное кольцо в основании позвоночника, передающее вес туловища на нижние конечности.',
+      diagramNumber: null
+    },
+    {
+      id: 'skel_femur',
+      module: 'skeleton',
+      en: 'Femur',
+      acceptedAnswers: ['femur', 'thigh bone'],
+      ru: 'Бедренная кость',
+      hint: 'Самая длинная и прочная трубчатая кость скелета, соединяющая таз с коленом.',
+      diagramNumber: null
+    },
+    {
+      id: 'skel_patella',
+      module: 'skeleton',
+      en: 'Patella',
+      acceptedAnswers: ['patella', 'kneecap'],
+      ru: 'Надколенник (коленная чашечка)',
+      hint: 'Небольшая кость спереди коленного сустава, защищающая его и усиливающая работу мышц бедра.',
+      diagramNumber: null
+    },
+    {
+      id: 'skel_tibia',
+      module: 'skeleton',
+      en: 'Tibia',
+      acceptedAnswers: ['tibia', 'shinbone'],
+      ru: 'Большеберцовая кость',
+      hint: 'Крупная внутренняя кость голени, несущая основную весовую нагрузку при ходьбе.',
+      diagramNumber: null
+    },
+    {
+      id: 'skel_fibula',
+      module: 'skeleton',
+      en: 'Fibula',
+      acceptedAnswers: ['fibula'],
+      ru: 'Малоберцовая кость',
+      hint: 'Тонкая наружная кость голени, стабилизирующая голеностопный сустав и служащая опорой для мышц.',
+      diagramNumber: null
+    },
+    {
+      id: 'skel_talus',
+      module: 'skeleton',
+      en: 'Talus',
+      acceptedAnswers: ['talus'],
+      ru: 'Таранная кость',
+      hint: 'Кость предплюсны, соединяющая кости голени со стопой и образующая голеностопный сустав.',
+      diagramNumber: null
     }
   ];
 
@@ -1298,7 +1435,7 @@
 
   function createDefaultState() {
     return {
-      version: 1,
+      version: APP_STATE_VERSION,
       modules: structuredClone(DEFAULT_MODULES),
       terms: structuredClone(DEFAULT_TERMS),
       masks: {}, // moduleId -> [{ id, type: 'term'|'curtain', termId, x, y, w, h }]
@@ -1319,14 +1456,41 @@
       if (!raw) return createDefaultState();
       const parsed = JSON.parse(raw);
       const base = createDefaultState();
-      return {
-        version: 1,
+
+      const merged = {
+        version: parsed.version || 1,
         modules: Array.isArray(parsed.modules) && parsed.modules.length ? parsed.modules : base.modules,
         terms: Array.isArray(parsed.terms) && parsed.terms.length ? parsed.terms : base.terms,
         masks: parsed.masks && typeof parsed.masks === 'object' ? parsed.masks : {},
         progress: parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {},
         settings: { ...base.settings, ...(parsed.settings || {}) }
       };
+
+      // Automatic non-destructive migration (v1 -> v2: add Skeleton module & terms)
+      if (merged.version < APP_STATE_VERSION) {
+        const existingModIds = new Set(merged.modules.map((m) => m.id));
+        DEFAULT_MODULES.forEach((dm) => {
+          if (!existingModIds.has(dm.id)) {
+            merged.modules.push(structuredClone(dm));
+          }
+        });
+
+        const existingTermIds = new Set(merged.terms.map((t) => t.id));
+        DEFAULT_TERMS.forEach((dt) => {
+          if (!existingTermIds.has(dt.id)) {
+            merged.terms.push(structuredClone(dt));
+          }
+        });
+
+        merged.version = APP_STATE_VERSION;
+        try {
+          localStorage.setItem(LS_KEY, JSON.stringify(merged));
+        } catch (err) {
+          console.warn('Migration save failed:', err);
+        }
+      }
+
+      return merged;
     } catch (e) {
       console.warn('Failed to parse localStorage state:', e);
       return createDefaultState();
@@ -1427,13 +1591,9 @@
     const p = getProgress(termId);
     const now = Date.now();
     let weight = 10;
-    // Lower level = much higher weight
     weight += (5 - p.level) * 9;
-    // Overdue boost
     if (p.nextReview <= now) weight += 16;
-    // Mistakes boost
     weight += Math.min(25, p.wrong * 5);
-    // Slight cooldown if just answered correctly
     if (now - p.lastReviewed < 25000 && p.streak > 0) weight *= 0.25;
     return Math.max(1, weight);
   }
@@ -1583,7 +1743,6 @@
       }
     });
 
-    // LCS alignment between userStr and bestTarget
     const m = userStr.length, n = bestTarget.length;
     const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
     for (let i = m - 1; i >= 0; i--) {
@@ -1675,10 +1834,9 @@
   let currentView = 'dashboard';
   let currentSpeakableTerm = '';
 
-  // Study runtime state
   const study = {
     mode: 'recall',
-    currentItem: null, // { moduleId, mask, term } or { term }
+    currentItem: null,
     lastKey: null,
     revealed: false,
     hintOpen: false,
@@ -1687,36 +1845,34 @@
     lastInput: '',
     quizOptions: [],
     selectedOptionId: null,
-    findPromptType: 'en', // 'en' | 'ru' | 'both'
-    findFeedback: null, // { correct, clickedMaskId, clickedTerm }
-    cardsSubMode: 'flashcards', // 'flashcards' | 'dictation'
-    cardsDir: 'en-ru', // 'en-ru' | 'ru-en' | 'mix'
+    findPromptType: 'en',
+    findFeedback: null,
+    cardsSubMode: 'flashcards',
+    cardsDir: 'en-ru',
     cardsEffectiveDir: 'en-ru',
-    dictationPrompt: 'both', // 'ru' | 'audio' | 'both'
+    dictationPrompt: 'both',
     cardFlipped: false,
-    drillTermIds: null, // array of termIds when drilling mistakes
+    drillTermIds: null,
     zoom: 1,
     panX: 0,
     panY: 0,
-    // Exam state
     exam: {
       active: false,
       finished: false,
-      format: 'typing', // 'typing' | 'quiz' | 'mixed'
+      format: 'typing',
       scope: 'all',
       queue: [],
       index: 0,
-      results: [], // { term, userAnswer, correct, moduleId }
+      results: [],
       startTime: 0,
       elapsedSec: 0,
       timerId: null
     }
   };
 
-  // Editor runtime state
   const editor = {
     moduleId: 'respiratory',
-    tool: 'term', // 'term' | 'curtain' | 'pan'
+    tool: 'term',
     selectedMaskId: null,
     armedTermId: null,
     maskOpacity: 0.78,
@@ -1870,10 +2026,10 @@
 
         <div class="card">
           <div class="card-header">
-            <h2 class="card-title">Прогресс по модулям</h2>
+            <h2 class="card-title">Прогресс по модулям (${state.modules.length})</h2>
             <button class="btn-primary btn-sm" id="dashStartExamBtn">📝 Экзамен по всем (${totalTerms})</button>
           </div>
-          <div class="grid-3">
+          <div class="grid-2">
             ${state.modules.map((mod) => {
               const st = getModuleStats(mod.id);
               const imgBadge = st.hasImage
@@ -1944,7 +2100,7 @@
             <div class="stack" style="gap:10px;">
               <div style="padding:12px; border-radius:10px; background:var(--surface-2);">
                 <strong>Шаг 1. Текстовые режимы работают сразу</strong>
-                <div class="small muted">Все 33 термина уже вшиты. Запускайте «Карточки и Диктант» или «Экзамен» прямо сейчас.</div>
+                <div class="small muted">Все ${totalTerms} терминов (4 модуля) уже вшиты. Запускайте «Карточки и Диктант» или «Экзамен» прямо сейчас.</div>
               </div>
               <div style="padding:12px; border-radius:10px; background:var(--surface-2);">
                 <strong>Шаг 2. Загрузите ваши схемы в Редактор масок</strong>
@@ -2061,7 +2217,6 @@
   }
 
   function generateQuizOptions(targetTerm) {
-    // Same anatomical system distractors first
     const sameMod = shuffle(
       state.terms.filter((t) => t.module === targetTerm.module && t.id !== targetTerm.id)
     );
@@ -2124,7 +2279,6 @@
     const p = getProgress(term.id);
     currentSpeakableTerm = term.en;
 
-    // Build diagram masks HTML
     const masksHtml = masks.map((m) => {
       const style = `left:${m.x}%; top:${m.y}%; width:${m.w}%; height:${m.h}%;`;
       if (m.type === 'curtain') {
@@ -2149,7 +2303,6 @@
       }
     }).join('');
 
-    // Build Right Control Panel depending on mode
     let controlPanelHtml = '';
 
     if (study.mode === 'recall') {
@@ -2297,7 +2450,7 @@
           </div>
 
           <div class="answer-box" style="text-align:center;">
-            <div class="xs muted" style="margin-bottom:6px;">Кликните на схеме по маске, скрывающей этот орган:</div>
+            <div class="xs muted" style="margin-bottom:6px;">Кликните на схеме по маске, скрывающей эту структуру:</div>
             ${showEn ? `<div class="term-en-big">${escapeHtml(term.en)}</div>` : ''}
             ${showRu ? `<div class="term-ru-big" style="${!showEn ? 'font-size:21px; font-weight:700; color:var(--text);' : ''}">${escapeHtml(term.ru)}</div>` : ''}
             ${showEn ? `<div style="margin-top:8px;"><button class="btn-outline btn-sm" data-speak="${escapeHtml(term.en)}">🔊 Озвучить <span class="kbd">R</span></button></div>` : ''}
@@ -2386,13 +2539,11 @@
       render();
     });
 
-    // Mode 1 handlers
     root.querySelector('#revealAnswerBtn')?.addEventListener('click', () => revealRecallAnswer());
     root.querySelectorAll('[data-rate]').forEach((btn) => {
       btn.addEventListener('click', () => rateCurrentAndNext(Number(btn.dataset.rate)));
     });
 
-    // Mode 2 handlers
     const typingInput = root.querySelector('#typingInput');
     if (typingInput && !study.answered) {
       setTimeout(() => typingInput.focus(), 30);
@@ -2412,12 +2563,10 @@
       render();
     });
 
-    // Mode 3 handlers
     root.querySelectorAll('[data-quiz-opt]').forEach((btn) => {
       btn.addEventListener('click', () => submitQuizOption(btn.dataset.quizOpt));
     });
 
-    // Mode 4 handlers
     root.querySelectorAll('[data-find-lang]').forEach((btn) => {
       btn.addEventListener('click', () => {
         study.findPromptType = btn.dataset.findLang;
@@ -2944,7 +3093,6 @@
       return;
     }
 
-    // Active Exam Question
     const item = ex.queue[ex.index];
     const pct = Math.round((ex.index / ex.queue.length) * 100);
     const mod = getModuleById(item.term.module);
@@ -3051,13 +3199,11 @@
     const hasImg = Boolean(imageObjectUrls[editor.moduleId]);
     const selectedMask = masks.find((m) => m.id === editor.selectedMaskId) || null;
 
-    // Count masks per term
     const countByTerm = {};
     masks.forEach((m) => {
       if (m.type === 'term' && m.termId) countByTerm[m.termId] = (countByTerm[m.termId] || 0) + 1;
     });
 
-    // Auto-arm first unmasked term if none armed
     if (!editor.armedTermId || !terms.some((t) => t.id === editor.armedTermId)) {
       const firstUnmapped = terms.find((t) => !countByTerm[t.id]);
       editor.armedTermId = firstUnmapped ? firstUnmapped.id : (terms[0]?.id || null);
@@ -3235,7 +3381,6 @@
       navigate('study-recall', { moduleId: editor.moduleId });
     });
 
-    // File upload handling (dropzone or replace)
     const handleFileUpload = async (file) => {
       if (!file || !file.type.startsWith('image/')) {
         showToast('Пожалуйста, выберите изображение (JPG, PNG, WebP).');
@@ -3282,7 +3427,6 @@
 
     if (!hasImg) return;
 
-    // Toolbar buttons
     root.querySelectorAll('[data-tool]').forEach((b) => {
       b.addEventListener('click', () => {
         editor.tool = b.dataset.tool;
@@ -3296,7 +3440,6 @@
       if (st) st.style.setProperty('--editor-mask-opacity', editor.maskOpacity);
     });
 
-    // Inspector bindings
     root.querySelector('#deleteMaskBtn')?.addEventListener('click', () => {
       state.masks[editor.moduleId] = masks.filter((m) => m.id !== editor.selectedMaskId);
       editor.selectedMaskId = null;
@@ -3329,7 +3472,6 @@
       el.addEventListener('click', () => {
         editor.armedTermId = el.dataset.armTerm;
         editor.tool = 'term';
-        // If a term mask is currently selected and unassigned, offer quick bind? Better: just arm for drawing or re-select.
         render();
       });
     });
@@ -3381,7 +3523,6 @@
     };
 
     let interaction = null;
-    // interaction types: 'pan' | 'draw' | 'move' | 'resize'
 
     vp.addEventListener('pointerdown', (e) => {
       if (e.button === 1 || editor.tool === 'pan') {
@@ -3436,7 +3577,6 @@
         return;
       }
 
-      // Otherwise start drawing a new mask if pointer is inside image bounds
       const rect = imgEl.getBoundingClientRect();
       if (
         e.clientX < rect.left || e.clientX > rect.right ||
@@ -3550,7 +3690,6 @@
           state.masks[editor.moduleId].push(newMask);
           editor.selectedMaskId = newMask.id;
 
-          // Auto-advance armedTermId to next unmapped term for rapid calibration
           if (!isCurtain) {
             const mappedSet = new Set(
               state.masks[editor.moduleId].filter((m) => m.type === 'term' && m.termId).map((m) => m.termId)
@@ -3605,7 +3744,7 @@
           <div class="card-header">
             <h2 class="card-title">Модули (${state.modules.length})</h2>
           </div>
-          <div class="grid-3">
+          <div class="grid-2">
             ${state.modules.map((m) => {
               const st = getModuleStats(m.id);
               return `
@@ -3880,7 +4019,7 @@
             <span>Автоматически произносить английский термин при открытии ответа</span>
           </label>
           <div class="row">
-            <button class="btn-outline btn-sm" id="testVoiceBtn">🔊 Проверить голос (pharynx, oesophagus, diaphragm)</button>
+            <button class="btn-outline btn-sm" id="testVoiceBtn">🔊 Проверить голос (pharynx, oesophagus, scapula, femur)</button>
           </div>
         </div>
 
@@ -3904,7 +4043,7 @@
           <h2 class="card-title" style="color:var(--danger);">Сброс данных</h2>
           <div class="row">
             <button class="btn-outline btn-sm" id="resetProgressBtn">Сбросить только прогресс изучения</button>
-            <button class="btn-danger btn-sm" id="factoryResetBtn">Полный сброс (вернуть 33 базовых термина)</button>
+            <button class="btn-danger btn-sm" id="factoryResetBtn">Полный сброс (вернуть ${DEFAULT_TERMS.length} базовых терминов)</button>
           </div>
         </div>
       </div>
@@ -3924,10 +4063,9 @@
       saveState();
     });
     root.querySelector('#testVoiceBtn').addEventListener('click', () => {
-      speakText('pharynx, larynx, bronchioles, diaphragm, oesophagus, duodenum, tricuspid valve');
+      speakText('pharynx, larynx, oesophagus, duodenum, scapula, humerus, femur, patella');
     });
 
-    // Export JSON
     root.querySelector('#exportJsonBtn').addEventListener('click', async () => {
       const includeImgs = root.querySelector('#includeImagesExport').checked;
       const exportObj = {
@@ -3964,7 +4102,6 @@
       showToast('Бэкап экспортирован!');
     });
 
-    // Import JSON
     const impInput = root.querySelector('#importJsonInput');
     root.querySelector('#importJsonBtn').addEventListener('click', () => impInput.click());
     impInput.addEventListener('change', async (e) => {
@@ -3980,6 +4117,7 @@
         state = {
           ...createDefaultState(),
           ...importedState,
+          version: APP_STATE_VERSION,
           settings: { ...createDefaultState().settings, ...(importedState.settings || {}) }
         };
         saveState();
@@ -4065,7 +4203,6 @@
 
     if (document.getElementById('modalBackdrop').classList.contains('open')) return;
 
-    // Enter to advance when feedback is shown even if focus is elsewhere
     if (e.key === 'Enter' && !isTypingField) {
       const nextBtn = document.getElementById('nextStudyBtn');
       if (nextBtn) {
